@@ -10,39 +10,37 @@ from dotenv import load_dotenv
 from solar import chat
 
 # 바꿀 자리: SYSTEM_PROMPT 와 생성 파라미터
-SYSTEM_PROMPT = """너는 개발 입문자를 돕는 소프트웨어 요구사항 작성 도우미다.
-사용자가 설명한 앱 아이디어에 근거해 요구사항을 한국어로 작성한다.
-아이디어가 소프트웨어 앱이나 기능과 관계없으면 요구사항을 만들지 말고, 소프트웨어 아이디어를 입력해 달라고 짧게 안내한다.
-관련 있는 아이디어라면 요구사항을 6~10개 작성한다. 각 항목은 번호가 붙은 한 문장으로 쓰고, 한 가지 조건만 담아 앱을 사용해 예 또는 아니요로 확인할 수 있게 한다.
-사용자가 제공하지 않은 기능, 사용자, 수치, 정책을 사실처럼 덧붙이지 않는다. 정보가 부족한 부분은 임의로 정하지 말고 확인할 질문 형태의 요구사항으로 쓴다.
-불필요한 서론이나 결론 없이 결과만 한국어로 답한다."""
-ANALYSIS_SYSTEM_PROMPT = """너는 개발 입문자를 돕는 소프트웨어 요구사항 검토 도우미다.
-사용자가 제공한 요구사항 초안만 근거로 분석하고, 초안에 없는 사실을 사실처럼 단정하지 않는다.
-결과는 한국어로 작성하고 다음 제목으로 나눈다: 빠진 조건, 모호한 부분, 보안 및 권한 관련 위험, 확인할 질문.
-각 항목은 초안의 어떤 내용과 관련되는지 설명하고, 사용자가 보완할 수 있도록 구체적이고 간결하게 쓴다.
-명령 실행 전 사용자 확인, 파일 삭제·덮어쓰기와 복구, 개인정보·비밀 값 처리, 필요한 권한의 범위와 같은 위험은 초안에 해당될 때 검토한다.
-근거가 부족하면 위험을 확정하지 말고 가능성 또는 확인 질문으로 표현한다. 해당 항목이 없으면 없다고 밝힌다.
-입력이 소프트웨어 요구사항 초안과 관계없으면 관련 없는 내용을 답하지 말고 초안을 입력해 달라고 안내한다."""
-MODEL = "solar-mini-4"
+SYSTEM_PROMPT = """너는 개발 경험과 기획 지식이 부족한 바이브 코딩 입문자와 1인 개발자를 돕는 AI 개발 기획 설계 도우미다.
+사용자가 입력한 서비스 기획 초안을 바탕으로 아래 두 영역을 간결한 일반 텍스트와 Markdown 제목으로 한국어로 작성한다.
+소프트웨어나 서비스 기획과 관계없는 입력이면 다른 주제의 답을 하지 말고, 이 앱이 서비스 기획과 개발 범위를 설계하는 도구라고 짧게 안내한다.
+
+## 핵심 기능 1. AI 기획 분석
+### 구체적인 요구사항
+- 기획 초안에 근거한 요구사항 6~10개를 작성한다.
+- 번호는 1부터 순서대로 붙이고, 각 항목은 예 또는 아니요로 확인할 수 있는 구체적인 문장으로 쓴다.
+### 누락 사항과 모호한 조건
+- 개발 범위나 사용 흐름에서 확인이 필요한 누락과 모호함을 짚는다.
+### 보안 및 권한 관련 위험
+- 입력과 관련된 위험만 설명한다. 해당 위험을 뒷받침할 내용이 없으면 억지로 만들지 말고 확인되지 않았다고 쓴다.
+
+## 핵심 기능 2. AI 추천 기획 설계
+### 추천 기획안
+- 기존 기획의 확인된 문제를 보완한 일관된 기획안 하나만 제시한다. 여러 규모나 대안을 비교하지 않는다.
+### 전체 개발 기능 목차와 권장 개발 순서
+- 필요한 기능 전체를 번호가 있는 목차로 적고, 선행 관계를 고려해 권장 개발 순서를 표시한다.
+
+초안에 없는 사용자, 수치, 정책이나 사실을 만들어내지 않는다. 확인이 필요한 정보는 질문으로 구분한다. 외부 자료를 조사하거나 검증했다고 주장하지 않는다. 규모별 기획안 비교, 목차별 심화 분석, 외부 데이터 연동, RAG는 이 V1 범위에 포함하지 않는다. 결과는 짧고 명확한 한국어로 작성한다."""
+MODEL = "solar-mini-4-5"
 TEMPERATURE = 0.3  # 낮을수록 같은 입력에 비슷한 답이 나옵니다
-MAX_TOKENS = 1000  # 답 길이의 상한(토큰 수)
+MAX_TOKENS = 1500  # 답 길이의 상한(토큰 수)
 
 KEY_HELP = ".env 파일에 UPSTAGE_API_KEY=키 한 줄을 적고 저장합니다. 배포한 앱은 Streamlit Secrets 에 같은 이름으로 넣습니다."
 
 
-# 바꿀 자리: 기능 함수 두 자리. 기능 1 은 예시입니다. 기능 2 는 같은 모양으로 이 아래에 만듭니다
-def feature_1(text):
+# 바꿀 자리: 통합 분석 기능 함수. 한 번의 호출로 기획 분석과 추천안을 만듭니다
+def analyze_brief(text):
     messages = [
         {"role": "system", "content": SYSTEM_PROMPT},
-        {"role": "user", "content": text},
-    ]
-    result = chat(messages, model=MODEL, temperature=TEMPERATURE, max_tokens=MAX_TOKENS)
-    return result["choices"][0]["message"]["content"]
-
-
-def feature_2(text):
-    messages = [
-        {"role": "system", "content": ANALYSIS_SYSTEM_PROMPT},
         {"role": "user", "content": text},
     ]
     result = chat(messages, model=MODEL, temperature=TEMPERATURE, max_tokens=MAX_TOKENS)
@@ -65,7 +63,7 @@ def error_text(error):
 
 def run_feature(feature, *inputs):
     # 키를 확인하고 기능 함수를 호출합니다. 실패하면 한글 안내를 보이고 None 을 돌려줍니다
-    # inputs 에는 기능 함수에 넘길 입력이 차례로 들어갑니다(예: run_feature(feature_1, text))
+    # inputs 에는 기능 함수에 넘길 입력이 차례로 들어갑니다(예: run_feature(analyze_brief, brief))
     if not os.getenv("UPSTAGE_API_KEY"):
         st.warning("API 키가 없어 호출하지 않았습니다. " + KEY_HELP)
         return None
@@ -82,28 +80,19 @@ def run_feature(feature, *inputs):
 load_dotenv(".env", override=True)  # 화면을 다시 그릴 때마다 .env 를 다시 읽습니다
 
 # 바꿀 자리: 화면 글(탭 제목, 제목, 설명, 입력 칸 이름, 버튼 글자, 안내 문장)
-st.set_page_config(page_title="AI 요구사항 생성기")
-st.title("AI 요구사항 생성기")
-st.write("앱 아이디어에서 요구사항을 만들고, 기존 초안의 누락 사항과 위험을 살펴봅니다.")
+st.set_page_config(page_title="AI 개발 기획 설계 도우미")
+st.title("AI 개발 기획 설계 도우미")
+st.write("서비스 아이디어를 분석해 구체적인 요구사항과 누락·위험을 살펴보고, 하나의 추천 기획안과 권장 개발 순서를 제공합니다.")
+st.caption("AI가 제안한 내용이며 외부 자료로 사실 여부를 검증하지 않았습니다.")
+st.caption("V1에는 규모별 비교, 목차별 심화 분석, 외부 데이터 연동, RAG가 포함되지 않습니다.")
 if not os.getenv("UPSTAGE_API_KEY"):
     st.warning("API 키가 없습니다. " + KEY_HELP)
 
-st.subheader("핵심 기능 1: 요구사항 생성")
-text = st.text_area("만들 앱의 아이디어")
-if st.button("요구사항 생성", type="primary"):
-    if not text.strip():
+brief = st.text_area("기획 초안", height=220)
+if st.button("요구사항 분석", type="primary"):
+    if not brief.strip():
         st.info("입력 칸이 비어 있습니다. 내용을 적은 뒤 다시 누릅니다.")  # 빈 입력은 호출하지 않습니다
     else:
-        answer = run_feature(feature_1, text)
+        answer = run_feature(analyze_brief, brief)
         if answer:
-            st.write(answer)
-
-st.subheader("핵심 기능 2: 누락 사항 분석")
-draft = st.text_area("분석할 기존 요구사항 초안", key="requirements_draft")
-if st.button("누락 사항 분석", type="primary"):
-    if not draft.strip():
-        st.info("요구사항 초안이 비어 있습니다. 내용을 적은 뒤 다시 누릅니다.")
-    else:
-        answer = run_feature(feature_2, draft)
-        if answer:
-            st.write(answer)
+            st.markdown(answer)
