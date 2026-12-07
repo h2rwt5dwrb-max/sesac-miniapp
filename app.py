@@ -10,10 +10,15 @@ from dotenv import load_dotenv
 from solar import chat
 
 # 바꿀 자리: SYSTEM_PROMPT 와 생성 파라미터
-SYSTEM_PROMPT = "너는 글을 요약하는 도우미다. 받은 글을 한국어 다섯 줄로 요약한다. 글에 없는 내용은 쓰지 않는다."
+SYSTEM_PROMPT = """너는 개발 입문자를 돕는 소프트웨어 요구사항 작성 도우미다.
+사용자가 설명한 앱 아이디어에 근거해 요구사항을 한국어로 작성한다.
+아이디어가 소프트웨어 앱이나 기능과 관계없으면 요구사항을 만들지 말고, 소프트웨어 아이디어를 입력해 달라고 짧게 안내한다.
+관련 있는 아이디어라면 요구사항을 정확히 8개 작성한다. 각 항목은 번호가 붙은 한 문장으로 쓰고, 한 가지 조건만 담아 앱을 사용해 예 또는 아니요로 확인할 수 있게 한다.
+사용자가 제공하지 않은 기능, 사용자, 수치, 정책을 사실처럼 덧붙이지 않는다. 정보가 부족한 부분은 임의로 정하지 말고 확인할 질문 형태의 요구사항으로 쓴다.
+불필요한 서론이나 결론 없이 결과만 한국어로 답한다."""
 MODEL = "solar-mini-4"
 TEMPERATURE = 0.3  # 낮을수록 같은 입력에 비슷한 답이 나옵니다
-MAX_TOKENS = 500  # 답 길이의 상한(토큰 수)
+MAX_TOKENS = 1000  # 답 길이의 상한(토큰 수)
 
 KEY_HELP = ".env 파일에 UPSTAGE_API_KEY=키 한 줄을 적고 저장합니다. 배포한 앱은 Streamlit Secrets 에 같은 이름으로 넣습니다."
 
@@ -61,14 +66,14 @@ def run_feature(feature, *inputs):
 load_dotenv(".env", override=True)  # 화면을 다시 그릴 때마다 .env 를 다시 읽습니다
 
 # 바꿀 자리: 화면 글(탭 제목, 제목, 설명, 입력 칸 이름, 버튼 글자, 안내 문장)
-st.set_page_config(page_title="글 다섯 줄 요약")
-st.title("글 다섯 줄 요약")
-st.write("글을 붙여 넣고 버튼을 누르면 Solar 가 다섯 줄로 요약합니다.")
+st.set_page_config(page_title="AI 요구사항 생성기")
+st.title("AI 요구사항 생성기")
+st.write("만들 앱의 아이디어를 적으면 예 또는 아니요로 확인할 수 있는 요구사항 8개를 만듭니다.")
 if not os.getenv("UPSTAGE_API_KEY"):
     st.warning("API 키가 없습니다. " + KEY_HELP)
 
-text = st.text_area("요약할 글")
-if st.button("요약하기", type="primary"):
+text = st.text_area("만들 앱의 아이디어")
+if st.button("요구사항 생성", type="primary"):
     if not text.strip():
         st.info("입력 칸이 비어 있습니다. 내용을 적은 뒤 다시 누릅니다.")  # 빈 입력은 호출하지 않습니다
     else:
