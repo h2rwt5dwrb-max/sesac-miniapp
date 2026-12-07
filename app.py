@@ -16,6 +16,13 @@ SYSTEM_PROMPT = """너는 개발 입문자를 돕는 소프트웨어 요구사�
 관련 있는 아이디어라면 요구사항을 6~10개 작성한다. 각 항목은 번호가 붙은 한 문장으로 쓰고, 한 가지 조건만 담아 앱을 사용해 예 또는 아니요로 확인할 수 있게 한다.
 사용자가 제공하지 않은 기능, 사용자, 수치, 정책을 사실처럼 덧붙이지 않는다. 정보가 부족한 부분은 임의로 정하지 말고 확인할 질문 형태의 요구사항으로 쓴다.
 불필요한 서론이나 결론 없이 결과만 한국어로 답한다."""
+ANALYSIS_SYSTEM_PROMPT = """너는 개발 입문자를 돕는 소프트웨어 요구사항 검토 도우미다.
+사용자가 제공한 요구사항 초안만 근거로 분석하고, 초안에 없는 사실을 사실처럼 단정하지 않는다.
+결과는 한국어로 작성하고 다음 제목으로 나눈다: 빠진 조건, 모호한 부분, 보안 및 권한 관련 위험, 확인할 질문.
+각 항목은 초안의 어떤 내용과 관련되는지 설명하고, 사용자가 보완할 수 있도록 구체적이고 간결하게 쓴다.
+명령 실행 전 사용자 확인, 파일 삭제·덮어쓰기와 복구, 개인정보·비밀 값 처리, 필요한 권한의 범위와 같은 위험은 초안에 해당될 때 검토한다.
+근거가 부족하면 위험을 확정하지 말고 가능성 또는 확인 질문으로 표현한다. 해당 항목이 없으면 없다고 밝힌다.
+입력이 소프트웨어 요구사항 초안과 관계없으면 관련 없는 내용을 답하지 말고 초안을 입력해 달라고 안내한다."""
 MODEL = "solar-mini-4"
 TEMPERATURE = 0.3  # 낮을수록 같은 입력에 비슷한 답이 나옵니다
 MAX_TOKENS = 1000  # 답 길이의 상한(토큰 수)
@@ -27,6 +34,15 @@ KEY_HELP = ".env 파일에 UPSTAGE_API_KEY=키 한 줄을 적고 저장합니다
 def feature_1(text):
     messages = [
         {"role": "system", "content": SYSTEM_PROMPT},
+        {"role": "user", "content": text},
+    ]
+    result = chat(messages, model=MODEL, temperature=TEMPERATURE, max_tokens=MAX_TOKENS)
+    return result["choices"][0]["message"]["content"]
+
+
+def feature_2(text):
+    messages = [
+        {"role": "system", "content": ANALYSIS_SYSTEM_PROMPT},
         {"role": "user", "content": text},
     ]
     result = chat(messages, model=MODEL, temperature=TEMPERATURE, max_tokens=MAX_TOKENS)
@@ -68,15 +84,26 @@ load_dotenv(".env", override=True)  # 화면을 다시 그릴 때마다 .env 를
 # 바꿀 자리: 화면 글(탭 제목, 제목, 설명, 입력 칸 이름, 버튼 글자, 안내 문장)
 st.set_page_config(page_title="AI 요구사항 생성기")
 st.title("AI 요구사항 생성기")
-st.write("만들 앱의 아이디어를 적으면 예 또는 아니요로 확인할 수 있는 요구사항 6~10개를 만듭니다.")
+st.write("앱 아이디어에서 요구사항을 만들고, 기존 초안의 누락 사항과 위험을 살펴봅니다.")
 if not os.getenv("UPSTAGE_API_KEY"):
     st.warning("API 키가 없습니다. " + KEY_HELP)
 
+st.subheader("핵심 기능 1: 요구사항 생성")
 text = st.text_area("만들 앱의 아이디어")
 if st.button("요구사항 생성", type="primary"):
     if not text.strip():
         st.info("입력 칸이 비어 있습니다. 내용을 적은 뒤 다시 누릅니다.")  # 빈 입력은 호출하지 않습니다
     else:
         answer = run_feature(feature_1, text)
+        if answer:
+            st.write(answer)
+
+st.subheader("핵심 기능 2: 누락 사항 분석")
+draft = st.text_area("분석할 기존 요구사항 초안", key="requirements_draft")
+if st.button("누락 사항 분석", type="primary"):
+    if not draft.strip():
+        st.info("요구사항 초안이 비어 있습니다. 내용을 적은 뒤 다시 누릅니다.")
+    else:
+        answer = run_feature(feature_2, draft)
         if answer:
             st.write(answer)
