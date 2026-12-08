@@ -236,7 +236,7 @@
     .art-sub { fill: #9db2ca; font-family: var(--font); font-size: 12px; }
 
     /* 02: 해결 */
-    .solution-head { margin-top: 3.3%; }
+    .solution-head { margin-top: 2.1%; }
     .solution-source {
       display: flex;
       align-items: center;
@@ -291,19 +291,27 @@
       letter-spacing: .1em;
     }
     .feature h3 {
-      margin: 9px 0 13px;
-      font-size: clamp(18px, 1.8vw, 25px);
-      line-height: 1.35;
+      margin: 7px 0 7px;
+      font-size: clamp(18px, 1.7vw, 24px);
+      line-height: 1.3;
+    }
+    .feature-description {
+      margin: 0 0 10px;
+      max-width: 460px;
+      color: var(--muted);
+      font-size: clamp(12px, 1.08vw, 15px);
+      line-height: 1.45;
     }
     .feature-list { margin: 0; padding: 0; list-style: none; }
     .feature-list li {
       position: relative;
-      margin: 0 0 10px;
+      margin: 0 0 7px;
       padding-left: 17px;
       color: var(--muted);
-      font-size: clamp(12px, 1.12vw, 16px);
+      font-size: clamp(12px, 1.05vw, 15px);
       line-height: 1.48;
     }
+    .feature-list li:last-child { margin-bottom: 0; }
     .feature-list li::before {
       content: "";
       position: absolute;
@@ -313,25 +321,60 @@
       background: var(--cyan);
     }
     .solution-purpose {
-      margin: 16px 0 0;
+      margin: 10px 0 0;
       color: var(--quiet);
       font-size: clamp(11px, .98vw, 14px);
       line-height: 1.5;
     }
 
     /* 03: 구현 */
-    .implementation-head { margin-top: 2.5%; }
+    .implementation-head {
+      display: flex;
+      flex-direction: column;
+      margin-top: 1.4%;
+    }
+    .implementation-slide { padding-bottom: 5.5%; }
     .implementation-head h2 { font-size: clamp(26px, 3.2vw, 43px); }
+    .section-heading {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      margin: 9px 0 6px;
+      color: var(--white);
+      font-size: clamp(13px, 1.13vw, 16px);
+      font-weight: 750;
+    }
+    .section-number {
+      color: var(--blue-soft);
+      font-family: ui-monospace, monospace;
+      font-size: .9em;
+      letter-spacing: .04em;
+    }
+    .section-heading-note {
+      margin-left: auto;
+      color: var(--quiet);
+      font-size: clamp(10px, .84vw, 12px);
+      font-weight: 500;
+    }
     .architecture {
-      display: grid;
-      grid-template-columns: 1fr 42px 1.12fr 42px 1fr;
-      align-items: stretch;
-      gap: 8px;
-      margin-top: 25px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      width: 100%;
+      max-width: 900px;
+      margin: 0 auto;
+      flex-shrink: 0;
     }
     .arch-node {
-      min-height: 108px;
-      padding: 15px 16px;
+      display: grid;
+      grid-template-columns: minmax(190px, 245px) 1fr;
+      grid-template-rows: auto auto;
+      align-items: center;
+      column-gap: 16px;
+      width: 100%;
+      min-height: 46px;
+      padding: 5px 14px;
       border: 1px solid var(--line);
       background: rgba(13, 27, 45, .82);
     }
@@ -341,47 +384,62 @@
     }
     .arch-label {
       display: block;
-      margin-bottom: 9px;
+      grid-column: 1;
+      grid-row: 1 / 3;
+      margin: 0;
+      padding-right: 12px;
+      border-right: 1px solid var(--line);
       color: var(--blue-soft);
-      font-size: clamp(11px, .95vw, 14px);
+      font-size: clamp(12px, 1vw, 14px);
       font-weight: 700;
     }
     .arch-main {
       display: block;
+      grid-column: 2;
       color: var(--white);
-      font-size: clamp(15px, 1.35vw, 19px);
+      font-size: clamp(13px, 1.08vw, 15px);
       font-weight: 700;
     }
     .arch-detail {
       display: block;
-      margin-top: 6px;
+      grid-column: 2;
+      margin-top: 2px;
       color: var(--muted);
-      font-size: clamp(10px, .88vw, 13px);
+      font-size: clamp(11px, .88vw, 12px);
       line-height: 1.4;
     }
-    .connector { display: grid; place-items: center; }
-    .connector svg { width: 38px; height: 20px; overflow: visible; }
-    .branch {
+    .connector { display: grid; place-items: center; height: 8px; }
+    .connector svg { width: 22px; height: 14px; transform: rotate(90deg); overflow: visible; }
+    .result-pair {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 8px;
-      margin-top: 9px;
+      gap: 10px;
+      width: 100%;
+      margin-top: 0;
     }
-    .branch-item {
-      padding: 8px 10px;
-      border-left: 2px solid var(--cyan);
-      background: rgba(112, 225, 208, .055);
+    .result-chip {
+      min-height: 45px;
+      padding: 8px 12px;
+      border: 1px solid rgba(112, 225, 208, .22);
       color: #d5e9f5;
-      font-size: clamp(10px, .86vw, 12px);
+      background: rgba(112, 225, 208, .055);
+      font-size: clamp(11px, .96vw, 13px);
       line-height: 1.35;
     }
-    .branch-item span { display: block; color: var(--quiet); font-size: .88em; }
+    .result-chip span {
+      display: block;
+      margin-bottom: 3px;
+      color: var(--cyan);
+      font-size: .88em;
+      font-weight: 700;
+    }
     .implementation-lower {
       display: grid;
-      grid-template-columns: 1.22fr .78fr;
+      grid-template-columns: 1fr 1fr;
       gap: 22px;
-      margin-top: 17px;
+      margin-top: 8px;
       min-height: 0;
+      flex-shrink: 0;
     }
     .code-block {
       overflow: hidden;
@@ -396,6 +454,18 @@
       color: var(--muted);
       font-size: clamp(9px, .82vw, 12px);
     }
+    .logic-rows { padding: 8px 12px 9px; }
+    .logic-row {
+      display: grid;
+      grid-template-columns: 78px 1fr;
+      gap: 8px;
+      margin: 0 0 6px;
+      color: var(--muted);
+      font-size: clamp(11px, .92vw, 12px);
+      line-height: 1.4;
+    }
+    .logic-row:last-child { margin-bottom: 0; }
+    .logic-row strong { color: var(--blue-soft); }
     pre {
       margin: 0;
       padding: 10px 13px;
@@ -411,21 +481,22 @@
       display: flex;
       flex-direction: column;
       justify-content: center;
-      padding: 12px 0 12px 18px;
-      border-left: 1px solid var(--line);
+      padding: 9px 13px;
+      border: 1px solid var(--line);
+      background: rgba(13, 27, 45, .46);
     }
     .prompt-rules h3 {
-      margin: 0 0 12px;
+      margin: 0 0 8px;
       color: var(--white);
-      font-size: clamp(14px, 1.3vw, 18px);
+      font-size: clamp(14px, 1.2vw, 16px);
     }
     .rule-line {
       display: flex;
       align-items: flex-start;
       gap: 9px;
-      margin: 0 0 9px;
+      margin: 0 0 5px;
       color: var(--muted);
-      font-size: clamp(10px, .92vw, 13px);
+      font-size: clamp(11px, .92vw, 12px);
       line-height: 1.4;
     }
     .rule-line i {
@@ -439,29 +510,45 @@
       display: flex;
       align-items: center;
       gap: 9px;
-      margin-top: 11px;
+      margin-top: 8px;
       color: var(--quiet);
       font-size: clamp(9px, .84vw, 12px);
     }
+    .settings-footer {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      margin-top: auto;
+      margin-bottom: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--line);
+      flex-shrink: 0;
+    }
+    .settings-label {
+      color: var(--quiet);
+      font-size: clamp(11px, .9vw, 12px);
+      font-weight: 700;
+    }
+    .settings-values { display: flex; flex-wrap: wrap; gap: 7px; }
     .setting {
       padding: 5px 8px;
       border: 1px solid rgba(84, 168, 255, .26);
       color: var(--blue-soft);
       background: rgba(84, 168, 255, .06);
-      font-family: ui-monospace, monospace;
+      font: clamp(11px, .9vw, 12px) ui-monospace, monospace;
     }
 
     /* 04: 검증 */
-    .validation-head { margin-top: 2.6%; }
+    .validation-head { margin-top: 1.1%; }
     .score-row {
       display: grid;
-      grid-template-columns: .95fr .95fr 1.2fr;
+      grid-template-columns: 1fr 1fr;
       align-items: stretch;
-      gap: 24px;
-      margin-top: 26px;
+      gap: 30px;
+      margin-top: 10px;
     }
     .score {
-      padding: 14px 18px 16px 0;
+      padding: 9px 18px 8px 0;
       border-top: 1px solid rgba(84, 168, 255, .5);
     }
     .score-label {
@@ -471,7 +558,7 @@
     .score-value {
       margin: 5px 0 1px;
       color: var(--white);
-      font-size: clamp(36px, 4.5vw, 62px);
+      font-size: clamp(34px, 4vw, 52px);
       font-weight: 760;
       letter-spacing: -.065em;
       line-height: 1.05;
@@ -481,19 +568,90 @@
       color: var(--quiet);
       font-size: clamp(10px, .92vw, 13px);
     }
-    .validation-list {
+    .validation-panels {
       display: grid;
-      grid-template-columns: 1fr;
-      gap: 0;
-      margin-top: 19px;
+      grid-template-columns: .95fr 1.05fr;
+      gap: 18px;
+      margin-top: 10px;
     }
-    .validation-item {
+    .validation-panel {
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      background: rgba(13, 27, 45, .55);
+    }
+    .validation-panel h3 {
+      margin: 0 0 8px;
+      color: var(--white);
+      font-size: clamp(14px, 1.15vw, 16px);
+    }
+    .panel-meta {
+      margin: 0 0 7px;
+      color: var(--blue-soft);
+      font-size: clamp(10px, .86vw, 12px);
+    }
+    .panel-meta a {
+      color: var(--blue-soft);
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+    .compare-grid {
       display: grid;
-      grid-template-columns: 30px 1fr 1.15fr 1.15fr;
-      align-items: start;
-      gap: 13px;
-      padding: 10px 0;
-      border-top: 1px solid var(--line);
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .compare-card {
+      padding: 6px 8px;
+      border-left: 2px solid var(--line);
+      background: rgba(4, 10, 18, .38);
+      color: var(--muted);
+      font-size: clamp(12px, .95vw, 13px);
+      line-height: 1.42;
+    }
+    .compare-card.after { border-left-color: var(--cyan); }
+    .compare-card strong {
+      display: block;
+      margin-bottom: 4px;
+      color: var(--quiet);
+      font-size: .92em;
+    }
+    .compare-card.after strong { color: var(--blue-soft); }
+    .mini-compare {
+      margin: 0 0 5px;
+      padding-bottom: 5px;
+      border-bottom: 1px solid var(--line);
+    }
+    .mini-compare:last-of-type { margin-bottom: 6px; }
+    .mini-compare h4 {
+      margin: 0 0 4px;
+      color: var(--blue-soft);
+      font-size: clamp(11px, .9vw, 12px);
+    }
+    .evidence-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 7px;
+    }
+    .evidence-links a {
+      display: inline-block;
+      padding: 4px 7px;
+      border: 1px solid rgba(84, 168, 255, .28);
+      color: var(--blue-soft);
+      font-size: clamp(10px, .82vw, 11px);
+      text-decoration: none;
+    }
+    .evidence-links a:hover { border-color: var(--blue); }
+    .test-evidence {
+      margin: 8px 0 0;
+      color: var(--cyan);
+      font-size: clamp(11px, .9vw, 12px);
+      font-weight: 700;
+    }
+    .panel-note {
+      margin: 4px 0 0;
+      color: var(--quiet);
+      font-size: clamp(10px, .8vw, 11px);
+      line-height: 1.35;
     }
     .check {
       color: var(--cyan);
@@ -519,12 +677,12 @@
     }
     .change-side.after strong { color: var(--blue-soft); }
     .measurement-note {
-      margin: 17px 0 0;
-      padding-top: 10px;
+      margin: 6px 0 0;
+      padding-top: 5px;
       border-top: 1px solid var(--line);
       color: var(--quiet);
-      font-size: clamp(9px, .82vw, 12px);
-      line-height: 1.45;
+      font-size: clamp(10px, .8vw, 11px);
+      line-height: 1.35;
     }
 
     /* 05: 시연 */
@@ -651,6 +809,7 @@
     @media (max-width: 720px) {
       body { overflow: auto; align-items: start; }
       .deck { width: 100vw; height: auto; min-height: 100vh; aspect-ratio: auto; overflow: visible; }
+      .deck:has(.implementation-slide.active) { width: 100%; }
       .slide { position: relative; min-height: 100vh; padding: 25px 22px 82px; }
       .slide:not(.active) { display: none; }
       .slide.active { display: flex; }
@@ -662,11 +821,26 @@
       .solution-head, .implementation-head, .validation-head, .demo-head { margin-top: 25px; }
       .solution-stem { height: 17px; }
       .feature-columns { gap: 24px; }
-      .architecture { grid-template-columns: 1fr; }
-      .connector { height: 19px; transform: rotate(90deg); }
-      .arch-node { min-height: auto; }
+      .solution-slide .plan-disclaimer { margin-top: 92px; }
+      .architecture { width: 100%; }
+      .connector { height: 11px; transform: none; }
+      .arch-node {
+        grid-template-columns: minmax(115px, 130px) 1fr;
+        column-gap: 10px;
+        min-height: auto;
+        padding: 8px 10px;
+      }
+      .arch-label { padding-right: 8px; }
+      .result-pair { gap: 7px; }
       .implementation-lower { gap: 15px; }
-      .prompt-rules { border-left: 0; border-top: 1px solid var(--line); padding: 14px 0 0; }
+      .settings-footer { flex-wrap: wrap; margin-bottom: 25px; }
+      .implementation-slide.active ~ .footer {
+        position: static;
+        margin: 14px 18px 12px;
+      }
+      .validation-panels { grid-template-columns: 1fr; }
+      .validation-panel { padding: 13px; }
+      .compare-grid { gap: 8px; }
       .score-row { grid-template-columns: 1fr 1fr; }
       .score:last-child { grid-column: 1 / -1; }
       .validation-list { grid-template-columns: 1fr; }
@@ -734,7 +908,7 @@
       </div>
     </section>
 
-    <section class="slide" aria-label="2장 해결">
+    <section class="slide solution-slide" aria-label="2장 해결">
       <div class="topline">
         <div class="brand"><span class="brand-mark">AI</span><span>개발 기획 설계 도우미</span></div>
         <span>02 / 해결 · 설명 25초</span>
@@ -748,6 +922,7 @@
           <article class="feature">
             <span class="feature-no">핵심 기능 1</span>
             <h3>아이디어 분석 및<br>요구사항 정의</h3>
+            <p class="feature-description">서비스에 필요한 기능과 충족해야 할 조건을 구체적인 문장으로 정리합니다.</p>
             <ul class="feature-list">
               <li>예 또는 아니요로 확인할 요구사항 6~10개</li>
               <li>빠진 조건과 모호한 표현</li>
@@ -758,6 +933,7 @@
           <article class="feature">
             <span class="feature-no">핵심 기능 2</span>
             <h3>초기 추천 기획안 및<br>개발 구조 설계</h3>
+            <p class="feature-description">기존 아이디어를 보완하고, 어떤 기능을 어떤 순서로 개발하면 좋을지 제안합니다.</p>
             <ul class="feature-list">
               <li>문제를 보완한 추천 기획안 하나</li>
               <li>전체 개발 기능의 번호 목차</li>
@@ -766,74 +942,75 @@
             <p class="solution-purpose">초기 개발 순서를 참고하도록 제안합니다.</p>
           </article>
         </div>
-        <p class="plan-disclaimer"><strong>현재 구현</strong> 요구사항 분석과 초기 추천 문안을 제공합니다. <strong>다음 개발 단계</strong> 제안을 검토한 뒤 실제 서비스 기능을 별도로 구현합니다. AI 제안은 확정된 개발 설계안이 아니며, 앱이 기능을 구현하거나 외부 자료로 검증하지 않습니다.</p>
+        <p class="plan-disclaimer"><strong>현재 구현</strong> 요구사항 분석과 초기 추천 문안을 제공합니다. <strong>다음 개발 단계</strong> 제안을 검토한 뒤 실제 서비스 기능을 별도로 구현합니다. 두 결과는 확정된 개발 설계안이 아닌 초기 기획 참고 자료이며, 앱이 기능을 구현하거나 외부 자료로 검증하지 않습니다.</p>
       </div>
     </section>
 
-    <section class="slide" aria-label="3장 구현">
+    <section class="slide implementation-slide" aria-label="3장 구현">
       <div class="topline">
         <div class="brand"><span class="brand-mark">AI</span><span>개발 기획 설계 도우미</span></div>
         <span>03 / 구현 · 설명 40초</span>
       </div>
       <div class="slide-body implementation-head">
-        <p class="kicker">Streamlit · Python · Solar API</p>
+        <p class="kicker">한 번 입력 · AI 분석 · 결과 출력</p>
         <h2>AI 개발 기획 설계 도우미의 구현 구조</h2>
 
-        <div class="architecture" aria-label="시스템 흐름도">
+        <div class="section-heading"><span class="section-number">01.</span>시스템 구조<span class="section-heading-note">입력 1회 → 분석 1회 → 두 결과 함께 출력</span></div>
+        <div class="architecture" aria-label="세로형 시스템 흐름도">
           <div class="arch-node">
-            <span class="arch-label">화면 · Streamlit</span>
-            <span class="arch-main">입력창 하나<br>분석 버튼 하나</span>
-            <span class="arch-detail">빈 입력은 안내로 종료<br>정상 입력은 API 키 확인 후 분석</span>
-            <div class="branch">
-              <div class="branch-item">빈 입력<span>API 호출 없음</span></div>
-              <div class="branch-item">정상 입력<span>키 확인 후 호출 1회</span></div>
-            </div>
+            <span class="arch-label">01 · Streamlit</span>
+            <span class="arch-main">사용자 아이디어 입력 1회</span>
+            <span class="arch-detail">기획 초안 입력과 분석 버튼 동작을 처리합니다.</span>
           </div>
           <div class="connector" aria-hidden="true">
             <svg viewBox="0 0 44 20"><path d="M2 10H37" stroke="#54a8ff" stroke-width="1.5"/><path d="M32 4L39 10L32 16" fill="none" stroke="#70e1d0" stroke-width="1.5"/></svg>
           </div>
           <div class="arch-node primary">
-            <span class="arch-label">Python · app.py</span>
-            <span class="arch-main">analyze_brief()</span>
-            <span class="arch-detail">SYSTEM_PROMPT와 초안을 묶어<br>solar.chat 한 번에 전달합니다.</span>
+            <span class="arch-label">02 · Python</span>
+            <span class="arch-main">입력 확인 및 analyze_brief 실행</span>
+            <span class="arch-detail">빈 입력은 안내 후 호출하지 않고, 정상 입력은 SYSTEM_PROMPT와 함께 전달합니다.</span>
           </div>
           <div class="connector" aria-hidden="true">
             <svg viewBox="0 0 44 20"><path d="M2 10H37" stroke="#54a8ff" stroke-width="1.5"/><path d="M32 4L39 10L32 16" fill="none" stroke="#70e1d0" stroke-width="1.5"/></svg>
           </div>
           <div class="arch-node">
-            <span class="arch-label">solar.py · Solar API</span>
-            <span class="arch-main">Solar Mini 4.5</span>
-            <span class="arch-detail">한 번의 Solar 응답에서<br>두 기능의 초기 참고 결과를 받아 표시합니다.</span>
+            <span class="arch-label">03 · Solar API</span>
+            <span class="arch-main">AI 답변 생성 · Solar Mini 4.5 · API 호출 1회</span>
+            <span class="arch-detail">solar.py의 chat 함수로 요청하고 한 번의 응답을 받습니다.</span>
+          </div>
+          <div class="connector" aria-hidden="true">
+            <svg viewBox="0 0 44 20"><path d="M2 10H37" stroke="#54a8ff" stroke-width="1.5"/><path d="M32 4L39 10L32 16" fill="none" stroke="#70e1d0" stroke-width="1.5"/></svg>
+          </div>
+          <div class="result-pair" aria-label="두 핵심 기능의 결과">
+            <div class="result-chip"><span>핵심 기능 1</span>아이디어 분석 및 요구사항 정의</div>
+            <div class="result-chip"><span>핵심 기능 2</span>초기 추천 기획안 및 개발 구조 설계</div>
           </div>
         </div>
 
         <div class="implementation-lower">
-          <div class="code-block">
-            <div class="code-title"><span>초안과 SYSTEM_PROMPT를 한 번의 호출로 전달</span><span>app.py</span></div>
-            <pre><span class="code-blue">def</span> <span class="code-green">analyze_brief</span>(text):
-    messages = [
-        {"role": "system", "content": SYSTEM_PROMPT},
-        {"role": "user", "content": text},
-    ]
-    result = chat(messages, model=MODEL,
-                  temperature=TEMPERATURE,
-                  max_tokens=MAX_TOKENS)
-    <span class="code-blue">return</span> result["choices"][0]["message"]["content"]</pre>
-          </div>
           <div class="prompt-rules">
-            <h3>SYSTEM_PROMPT 주요 규칙</h3>
-            <p class="rule-line"><i></i><span>요구사항 6~10개를 번호가 있는 독립 문장으로 작성하고 예·아니요로 확인</span></p>
-            <p class="rule-line"><i></i><span>누락·모호함과 관련 위험만 근거에 맞게 설명</span></p>
-            <p class="rule-line"><i></i><span>전체 기능 목차와 기능명·권장 순서의 이유를 제시</span></p>
-            <p class="rule-line"><i></i><span>필수 항목을 빠뜨리지 않고 초보자도 이해하게 간결하게 작성</span></p>
-            <div class="settings-line">
-              <span class="setting">TEMPERATURE 0.3</span>
-              <span>응답의 무작위성을 낮춰 일관성을 높입니다.</span>
+            <h3><span class="section-number">02.</span> 핵심 시스템 프롬프트</h3>
+            <p class="rule-line"><i></i><span>요구사항 6~10개를 번호가 있는 독립 문장으로 생성</span></p>
+            <p class="rule-line"><i></i><span>각 문장에 확인 가능한 조건 하나만 담아 예·아니요로 판정</span></p>
+            <p class="rule-line"><i></i><span>추천 기획안과 전체 기능 목차·권장 개발 순서를 제안</span></p>
+            <p class="rule-line"><i></i><span>간결하게 쓰되 필수 내용과 초보자용 설명은 유지</span></p>
+          </div>
+          <div class="code-block">
+            <div class="code-title"><span><span class="section-number">03.</span> 핵심 구현 로직</span><span>app.py</span></div>
+            <div class="logic-rows">
+              <p class="logic-row"><strong>빈 입력</strong><span>st.info 안내를 표시하고 Solar API를 호출하지 않습니다.</span></p>
+              <p class="logic-row"><strong>메시지 구성</strong><span>analyze_brief가 SYSTEM_PROMPT와 사용자 입력으로 messages를 만듭니다.</span></p>
+              <p class="logic-row"><strong>API 호출</strong><span>solar.chat(messages, model=MODEL, temperature=TEMPERATURE, max_tokens=MAX_TOKENS)를 1회 실행합니다.</span></p>
+              <p class="logic-row"><strong>응답 출력</strong><span>choices[0].message.content를 추출해 st.markdown으로 표시합니다.</span></p>
             </div>
-            <div class="settings-line">
-              <span class="setting">MAX_TOKENS 1500</span>
-              <span>답변 길이의 상한을 정합니다.</span>
-            </div>
+          </div>
+        </div>
+        <div class="settings-footer" aria-label="생성 설정">
+          <span class="settings-label">생성 설정</span>
+          <div class="settings-values">
+            <span class="setting">MODEL · solar-mini-4-5</span>
+            <span class="setting">TEMPERATURE · 0.3</span>
+            <span class="setting">MAX_TOKENS · 1500</span>
           </div>
         </div>
       </div>
@@ -846,7 +1023,7 @@
       </div>
       <div class="slide-body validation-head">
         <p class="kicker">사용자 수동 테스트와 코드 검토</p>
-        <h2>요구사항 기준으로 <span class="accent">확인했습니다</span></h2>
+        <h2>테스트 결과와 <span class="accent">개선 근거</span></h2>
         <div class="score-row">
           <div class="score">
             <div class="score-label">수동 테스트</div>
@@ -858,33 +1035,45 @@
             <div class="score-value">10<span>/10</span></div>
             <div class="score-detail">미충족 항목 없음</div>
           </div>
-          <div class="score">
-            <div class="score-label">테스트 입력 범위</div>
-            <div class="score-value" style="font-size:clamp(19px,2.2vw,31px); letter-spacing:-.04em; margin-top:17px;">정상 입력 2개<br>빈 입력 · 주제 외 입력</div>
-            <div class="score-detail">2026-12-08 최종 수동 테스트</div>
-          </div>
         </div>
-        <div class="validation-list">
-          <div class="validation-item">
-            <div class="check">01</div>
-            <div class="change-title">요구사항 문장 규칙<br>AI 코드 리뷰 #5</div>
-            <div class="change-side"><strong>수정 전</strong>생성 개수만 정해 문장 형식과 예·아니요 판정 기준이 모호했습니다.</div>
-            <div class="change-side after"><strong>수정 후</strong>6~10개를 번호가 붙은 독립 문장으로 쓰고, 각 문장을 예·아니요로 확인하게 했습니다.</div>
-          </div>
-          <div class="validation-item">
-            <div class="check">02</div>
-            <div class="change-title">권장 개발 순서</div>
-            <div class="change-side"><strong>수정 전</strong>기능 목차와 순서만 안내해 기능명과 순서의 이유가 빠질 수 있었습니다.</div>
-            <div class="change-side after"><strong>수정 후</strong>목차 번호와 기능명을 연결하고, 초보자가 이해할 수 있는 개발 이유를 덧붙입니다.</div>
-          </div>
-          <div class="validation-item">
-            <div class="check">03</div>
-            <div class="change-title">답변 분량 지침</div>
-            <div class="change-side"><strong>수정 전</strong>간결하게 쓰라는 지시만 있어 필수 항목이나 초보자용 설명이 빠질 수 있었습니다.</div>
-            <div class="change-side after"><strong>수정 후</strong>중복은 줄이되 필수 항목을 모두 다루고, 이해에 필요한 설명은 남깁니다.</div>
-          </div>
+        <div class="validation-panels">
+          <article class="validation-panel">
+            <h3>AI 코드 리뷰 반영</h3>
+            <p class="panel-meta">리뷰 #5 · 검토 대상 <a href="https://github.com/h2rwt5dwrb-max/sesac-miniapp/commit/3b442085f01046fb30c0f5e340ad07d3f25e1077" target="_blank" rel="noopener noreferrer">3b44208</a> · 반영 <a href="https://github.com/h2rwt5dwrb-max/sesac-miniapp/commit/89b7146cc52d822949a4a4d3d3ee78bb1f5b78fb" target="_blank" rel="noopener noreferrer">89b7146</a></p>
+            <div class="compare-grid">
+              <div class="compare-card"><strong>수정 전</strong>요구사항 6~10개와 예·아니요 판정은 있었지만, 항목별 독립성과 조건 하나 기준이 분명하지 않았습니다.</div>
+              <div class="compare-card after"><strong>수정 후</strong>각 항목을 번호가 붙은 독립 문장으로 쓰고, 확인 가능한 조건 하나만 예·아니요로 판정하게 했습니다.</div>
+            </div>
+            <div class="evidence-links">
+              <a href="https://github.com/h2rwt5dwrb-max/sesac-miniapp/commit/3b442085f01046fb30c0f5e340ad07d3f25e1077" target="_blank" rel="noopener noreferrer">검토 대상 커밋</a>
+              <a href="https://github.com/h2rwt5dwrb-max/sesac-miniapp/commit/89b7146cc52d822949a4a4d3d3ee78bb1f5b78fb" target="_blank" rel="noopener noreferrer">프롬프트 수정 커밋</a>
+            </div>
+          </article>
+          <article class="validation-panel">
+            <h3>자체 개선 및 재검증</h3>
+            <p class="panel-meta">프롬프트 개선 코드 커밋 <a href="https://github.com/h2rwt5dwrb-max/sesac-miniapp/commit/8520b239ec59622aa93f6c830d28bd9dafee57f1" target="_blank" rel="noopener noreferrer">8520b23</a></p>
+            <div class="mini-compare">
+              <h4>개발 순서 설명</h4>
+              <div class="compare-grid">
+                <div class="compare-card"><strong>수정 전</strong>목차와 순서 지침을 한데 두고 선행 관계만 표시했습니다.</div>
+                <div class="compare-card after"><strong>수정 후</strong>목차와 순서를 나누고 기능명 및 쉬운 개발 이유를 쓰게 했습니다.</div>
+              </div>
+            </div>
+            <div class="mini-compare">
+              <h4>답변 분량 지침</h4>
+              <div class="compare-grid">
+                <div class="compare-card"><strong>수정 전</strong>짧고 명확하게 쓰도록만 요청했습니다.</div>
+                <div class="compare-card after"><strong>수정 후</strong>중복은 줄이면서 필수 항목과 초보자 설명을 모두 담도록 했습니다.</div>
+              </div>
+            </div>
+            <p class="test-evidence">사용자 보고 · 최종 수동 테스트 4/4 PASS · 자가 채점 10/10</p>
+            <p class="panel-note">실제 Solar 네트워크 호출 횟수는 별도 계측하지 않았습니다.</p>
+            <div class="evidence-links">
+              <a href="https://github.com/h2rwt5dwrb-max/sesac-miniapp/blob/dbd3b83da95d38ce163f44461de788baf9b0a15f/README.md" target="_blank" rel="noopener noreferrer">README 테스트 기록 · dbd3b83</a>
+              <a href="https://github.com/h2rwt5dwrb-max/sesac-miniapp/commit/8520b239ec59622aa93f6c830d28bd9dafee57f1" target="_blank" rel="noopener noreferrer">프롬프트 개선 커밋 · 8520b23</a>
+            </div>
+          </article>
         </div>
-        <p class="measurement-note">자가 채점 근거는 사용자 수동 테스트 4개와 Codex 코드 검토입니다. API 호출 횟수는 구현 경로로 확인했으며 실제 네트워크에서 계측하지 않았습니다.</p>
       </div>
     </section>
 
