@@ -6,7 +6,7 @@ API 키는 `.env`(내 컴퓨터), GitHub Secrets(AI 코드 리뷰), Streamlit Se
 
 ## 공개 URL
 
-(배포한 뒤 앱 주소를 적습니다)
+[https://nova-ai-planner.streamlit.app](https://nova-ai-planner.streamlit.app)
 
 ## 파일 안내
 
@@ -131,3 +131,4 @@ Codex 가 파일을 바꿀 때마다 아래 표에 한 줄씩 더합니다(AGENT
 | 2026-12-08 | 최대 출력 토큰 수 조정 | `app.py` | MAX_TOKENS를 1500에서 2000으로 변경하고 다른 설정은 유지 |
 | 2026-12-08 | 출력 분량 지침 보강 및 토큰 상한 복원 | `app.py` | SYSTEM_PROMPT에 간결성·필수 항목·초보자 설명 기준을 추가하고 MAX_TOKENS를 1500으로 설정 |
 | 2026-12-08 | 현재 요구사항·구현 기준으로 README 최신화 | `README.md` | 주요 기능·시스템 구조·핵심 코드 설명과 4/4 수동 테스트·10/10 자가 채점 근거를 갱신하고 리뷰 #9 기록 및 서비스 소개를 정리 |
+| 2026-12-08 | 공개 배포 URL 기록 | `README.md` | 공개 URL 항목에 Streamlit 앱 주소 추가 |
