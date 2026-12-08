@@ -1,0 +1,994 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#07111f">
+  <link rel="icon" href="data:,">
+  <title>AI 개발 기획 설계 도우미 | 발표 자료</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #07111f;
+      --bg-deep: #050b14;
+      --panel: #0d1b2d;
+      --panel-2: #10233a;
+      --line: rgba(156, 184, 220, .18);
+      --blue: #54a8ff;
+      --blue-soft: #9bccff;
+      --cyan: #70e1d0;
+      --white: #f4f8ff;
+      --muted: #a5b6cc;
+      --quiet: #6f849e;
+      --font: "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", Arial, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; margin: 0; }
+    body {
+      overflow: hidden;
+      display: grid;
+      place-items: center;
+      background:
+        radial-gradient(ellipse at 50% 4%, rgba(31, 89, 151, .18), transparent 52%),
+        var(--bg-deep);
+      color: var(--white);
+      font-family: var(--font);
+      letter-spacing: -.025em;
+    }
+    button, a { font: inherit; }
+    .deck {
+      position: relative;
+      width: min(100vw, 177.7778vh);
+      height: min(100vh, 56.25vw);
+      aspect-ratio: 16 / 9;
+      overflow: hidden;
+      isolation: isolate;
+      background:
+        linear-gradient(135deg, rgba(20, 49, 79, .22), transparent 42%),
+        var(--bg);
+      box-shadow: 0 28px 90px rgba(0, 0, 0, .48);
+    }
+    .deck::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      opacity: .17;
+      background-image: radial-gradient(rgba(158, 193, 229, .3) .65px, transparent .65px);
+      background-size: 24px 24px;
+      mask-image: linear-gradient(90deg, #000, transparent 55%);
+    }
+    .slide {
+      position: absolute;
+      inset: 0;
+      display: none;
+      padding: 5.2% 6.1% 8.6%;
+      animation: enter .36s ease both;
+    }
+    .slide.active { display: flex; flex-direction: column; }
+    @keyframes enter {
+      from { opacity: .2; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .topline {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: var(--muted);
+      font-size: clamp(11px, 1.03vw, 15px);
+      letter-spacing: .02em;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--white);
+      font-weight: 700;
+    }
+    .brand-mark {
+      display: grid;
+      place-items: center;
+      width: 27px;
+      height: 27px;
+      border: 1px solid rgba(84, 168, 255, .55);
+      border-radius: 8px;
+      color: var(--blue-soft);
+      font-size: 13px;
+      background: rgba(84, 168, 255, .1);
+    }
+    .kicker {
+      margin: 0 0 13px;
+      color: var(--blue-soft);
+      font-size: clamp(12px, 1.05vw, 16px);
+      font-weight: 700;
+      letter-spacing: .11em;
+      text-transform: uppercase;
+    }
+    h1, h2, h3, p { margin-top: 0; }
+    h1, h2 {
+      margin-bottom: 0;
+      color: var(--white);
+      font-weight: 750;
+      letter-spacing: -.055em;
+      line-height: 1.14;
+    }
+    h1 { font-size: clamp(36px, 5vw, 70px); }
+    h2 { font-size: clamp(28px, 3.5vw, 48px); }
+    .subtitle {
+      max-width: 760px;
+      margin: 15px 0 0;
+      color: var(--muted);
+      font-size: clamp(15px, 1.6vw, 22px);
+      line-height: 1.55;
+    }
+    .slide-body { flex: 1; min-height: 0; }
+    .footer {
+      position: absolute;
+      right: 6.1%;
+      bottom: 3.2%;
+      left: 6.1%;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .progress-track {
+      height: 2px;
+      flex: 1;
+      overflow: hidden;
+      background: rgba(180, 202, 230, .16);
+    }
+    .progress-fill {
+      height: 100%;
+      width: 20%;
+      background: linear-gradient(90deg, var(--blue), var(--cyan));
+      transition: width .25s ease;
+    }
+    .page-count {
+      min-width: 48px;
+      color: var(--muted);
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+    }
+    .nav-buttons { display: flex; gap: 8px; }
+    .nav-btn {
+      display: grid;
+      place-items: center;
+      width: 37px;
+      height: 34px;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      color: var(--white);
+      background: rgba(16, 35, 58, .8);
+      cursor: pointer;
+      transition: background .15s ease, border-color .15s ease, transform .15s ease;
+    }
+    .nav-btn:hover { border-color: rgba(84, 168, 255, .7); background: #14304f; }
+    .nav-btn:active { transform: scale(.96); }
+    .nav-btn:focus-visible, a:focus-visible {
+      outline: 2px solid var(--cyan);
+      outline-offset: 3px;
+    }
+    .nav-btn svg { width: 16px; height: 16px; }
+    .accent { color: var(--blue-soft); }
+    .cyan { color: var(--cyan); }
+    .muted { color: var(--muted); }
+    .small-note { color: var(--quiet); font-size: clamp(10px, .85vw, 12px); line-height: 1.5; }
+    .rule { height: 1px; width: 100%; background: var(--line); }
+
+    /* 01: 문제 */
+    .problem-layout {
+      display: grid;
+      grid-template-columns: 1.05fr .95fr;
+      align-items: center;
+      gap: 4%;
+      height: 100%;
+      padding-top: 1.5%;
+    }
+    .problem-copy h1 { max-width: 760px; font-size: clamp(32px, 3.7vw, 52px); }
+    .problem-copy .subtitle { max-width: 650px; margin-top: 21px; }
+    .plan-disclaimer {
+      max-width: 1020px;
+      margin: 23px auto 0;
+      padding-top: 11px;
+      border-top: 1px solid var(--line);
+      color: var(--quiet);
+      font-size: clamp(10px, .9vw, 13px);
+      line-height: 1.45;
+    }
+    .audience-line {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-top: 38px;
+      color: var(--blue-soft);
+      font-size: clamp(13px, 1.25vw, 18px);
+      font-weight: 650;
+    }
+    .audience-line::before {
+      content: "";
+      width: 26px;
+      height: 1px;
+      background: var(--blue);
+    }
+    .problem-points {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+      max-width: 585px;
+      margin-top: 35px;
+    }
+    .problem-point {
+      padding-top: 13px;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: clamp(12px, 1.12vw, 16px);
+      line-height: 1.55;
+    }
+    .problem-point strong {
+      display: block;
+      margin-bottom: 5px;
+      color: var(--white);
+      font-size: 1.05em;
+    }
+    .idea-art { width: 100%; max-height: 410px; }
+    .art-label { fill: #eaf3ff; font-family: var(--font); font-size: 16px; font-weight: 700; }
+    .art-sub { fill: #9db2ca; font-family: var(--font); font-size: 12px; }
+
+    /* 02: 해결 */
+    .solution-head { margin-top: 3.3%; }
+    .solution-source {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 13px;
+      width: fit-content;
+      margin: 24px auto 20px;
+      padding: 10px 18px;
+      border: 1px solid rgba(84, 168, 255, .36);
+      border-radius: 999px;
+      color: var(--white);
+      background: rgba(84, 168, 255, .08);
+      font-size: clamp(13px, 1.16vw, 17px);
+      font-weight: 700;
+    }
+    .source-dot {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: var(--cyan); box-shadow: 0 0 13px rgba(112, 225, 208, .8);
+    }
+    .solution-stem {
+      display: block;
+      width: 1px;
+      height: 25px;
+      margin: 0 auto;
+      background: linear-gradient(var(--blue), rgba(84, 168, 255, .08));
+    }
+    .feature-columns {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5.5%;
+      max-width: 1020px;
+      margin: 0 auto;
+    }
+    .feature {
+      position: relative;
+      padding: 18px 0 0 20px;
+      border-top: 1px solid rgba(84, 168, 255, .48);
+    }
+    .feature::before {
+      content: "";
+      position: absolute;
+      top: -5px; left: 0;
+      width: 9px; height: 9px;
+      border: 1px solid var(--blue);
+      border-radius: 50%;
+      background: var(--bg);
+    }
+    .feature-no {
+      color: var(--blue-soft);
+      font-size: clamp(11px, 1vw, 14px);
+      font-weight: 700;
+      letter-spacing: .1em;
+    }
+    .feature h3 {
+      margin: 9px 0 13px;
+      font-size: clamp(18px, 1.8vw, 25px);
+      line-height: 1.35;
+    }
+    .feature-list { margin: 0; padding: 0; list-style: none; }
+    .feature-list li {
+      position: relative;
+      margin: 0 0 10px;
+      padding-left: 17px;
+      color: var(--muted);
+      font-size: clamp(12px, 1.12vw, 16px);
+      line-height: 1.48;
+    }
+    .feature-list li::before {
+      content: "";
+      position: absolute;
+      top: .58em; left: 0;
+      width: 6px; height: 6px;
+      border-radius: 2px;
+      background: var(--cyan);
+    }
+    .solution-purpose {
+      margin: 16px 0 0;
+      color: var(--quiet);
+      font-size: clamp(11px, .98vw, 14px);
+      line-height: 1.5;
+    }
+
+    /* 03: 구현 */
+    .implementation-head { margin-top: 2.5%; }
+    .implementation-head h2 { font-size: clamp(26px, 3.2vw, 43px); }
+    .architecture {
+      display: grid;
+      grid-template-columns: 1fr 42px 1.12fr 42px 1fr;
+      align-items: stretch;
+      gap: 8px;
+      margin-top: 25px;
+    }
+    .arch-node {
+      min-height: 108px;
+      padding: 15px 16px;
+      border: 1px solid var(--line);
+      background: rgba(13, 27, 45, .82);
+    }
+    .arch-node.primary {
+      border-color: rgba(84, 168, 255, .55);
+      background: linear-gradient(145deg, rgba(24, 64, 105, .5), rgba(13, 27, 45, .82));
+    }
+    .arch-label {
+      display: block;
+      margin-bottom: 9px;
+      color: var(--blue-soft);
+      font-size: clamp(11px, .95vw, 14px);
+      font-weight: 700;
+    }
+    .arch-main {
+      display: block;
+      color: var(--white);
+      font-size: clamp(15px, 1.35vw, 19px);
+      font-weight: 700;
+    }
+    .arch-detail {
+      display: block;
+      margin-top: 6px;
+      color: var(--muted);
+      font-size: clamp(10px, .88vw, 13px);
+      line-height: 1.4;
+    }
+    .connector { display: grid; place-items: center; }
+    .connector svg { width: 38px; height: 20px; overflow: visible; }
+    .branch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 9px;
+    }
+    .branch-item {
+      padding: 8px 10px;
+      border-left: 2px solid var(--cyan);
+      background: rgba(112, 225, 208, .055);
+      color: #d5e9f5;
+      font-size: clamp(10px, .86vw, 12px);
+      line-height: 1.35;
+    }
+    .branch-item span { display: block; color: var(--quiet); font-size: .88em; }
+    .implementation-lower {
+      display: grid;
+      grid-template-columns: 1.22fr .78fr;
+      gap: 22px;
+      margin-top: 17px;
+      min-height: 0;
+    }
+    .code-block {
+      overflow: hidden;
+      border: 1px solid var(--line);
+      background: rgba(4, 10, 18, .72);
+    }
+    .code-title {
+      display: flex;
+      justify-content: space-between;
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--line);
+      color: var(--muted);
+      font-size: clamp(9px, .82vw, 12px);
+    }
+    pre {
+      margin: 0;
+      padding: 10px 13px;
+      color: #d8e7fa;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: clamp(9px, .91vw, 13px);
+      line-height: 1.53;
+      white-space: pre-wrap;
+    }
+    .code-blue { color: #82bdff; }
+    .code-green { color: #8de1cb; }
+    .prompt-rules {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 12px 0 12px 18px;
+      border-left: 1px solid var(--line);
+    }
+    .prompt-rules h3 {
+      margin: 0 0 12px;
+      color: var(--white);
+      font-size: clamp(14px, 1.3vw, 18px);
+    }
+    .rule-line {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      margin: 0 0 9px;
+      color: var(--muted);
+      font-size: clamp(10px, .92vw, 13px);
+      line-height: 1.4;
+    }
+    .rule-line i {
+      flex: 0 0 6px;
+      height: 6px;
+      margin-top: .45em;
+      border-radius: 50%;
+      background: var(--cyan);
+    }
+    .settings-line {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      margin-top: 11px;
+      color: var(--quiet);
+      font-size: clamp(9px, .84vw, 12px);
+    }
+    .setting {
+      padding: 5px 8px;
+      border: 1px solid rgba(84, 168, 255, .26);
+      color: var(--blue-soft);
+      background: rgba(84, 168, 255, .06);
+      font-family: ui-monospace, monospace;
+    }
+
+    /* 04: 검증 */
+    .validation-head { margin-top: 2.6%; }
+    .score-row {
+      display: grid;
+      grid-template-columns: .95fr .95fr 1.2fr;
+      align-items: stretch;
+      gap: 24px;
+      margin-top: 26px;
+    }
+    .score {
+      padding: 14px 18px 16px 0;
+      border-top: 1px solid rgba(84, 168, 255, .5);
+    }
+    .score-label {
+      color: var(--muted);
+      font-size: clamp(12px, 1vw, 14px);
+    }
+    .score-value {
+      margin: 5px 0 1px;
+      color: var(--white);
+      font-size: clamp(36px, 4.5vw, 62px);
+      font-weight: 760;
+      letter-spacing: -.065em;
+      line-height: 1.05;
+    }
+    .score-value span { color: var(--blue); }
+    .score-detail {
+      color: var(--quiet);
+      font-size: clamp(10px, .92vw, 13px);
+    }
+    .validation-list {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 0;
+      margin-top: 19px;
+    }
+    .validation-item {
+      display: grid;
+      grid-template-columns: 30px 1fr 1.15fr 1.15fr;
+      align-items: start;
+      gap: 13px;
+      padding: 10px 0;
+      border-top: 1px solid var(--line);
+    }
+    .check {
+      color: var(--cyan);
+      font-size: 15px;
+      font-weight: 700;
+    }
+    .change-title {
+      color: var(--white);
+      font-size: clamp(11px, 1vw, 14px);
+      font-weight: 700;
+      line-height: 1.4;
+    }
+    .change-side {
+      color: var(--muted);
+      font-size: clamp(10px, .9vw, 13px);
+      line-height: 1.4;
+    }
+    .change-side strong {
+      display: block;
+      margin: 0 0 3px;
+      color: var(--quiet);
+      font-size: .9em;
+    }
+    .change-side.after strong { color: var(--blue-soft); }
+    .measurement-note {
+      margin: 17px 0 0;
+      padding-top: 10px;
+      border-top: 1px solid var(--line);
+      color: var(--quiet);
+      font-size: clamp(9px, .82vw, 12px);
+      line-height: 1.45;
+    }
+
+    /* 05: 시연 */
+    .demo-head { margin-top: 2.8%; }
+    .demo-layout {
+      display: grid;
+      grid-template-columns: 1.03fr .97fr;
+      gap: 5%;
+      align-items: stretch;
+      margin-top: 24px;
+      min-height: 0;
+    }
+    .demo-input {
+      padding: 17px 20px;
+      border-left: 2px solid var(--blue);
+      background: linear-gradient(90deg, rgba(84, 168, 255, .1), rgba(84, 168, 255, .015));
+      color: #e8f2ff;
+      font-size: clamp(13px, 1.28vw, 18px);
+      line-height: 1.58;
+    }
+    .demo-label {
+      display: block;
+      margin-bottom: 9px;
+      color: var(--blue-soft);
+      font-size: clamp(10px, .88vw, 13px);
+      font-weight: 700;
+      letter-spacing: .06em;
+    }
+    .demo-checks {
+      margin-top: 17px;
+    }
+    .demo-check {
+      display: grid;
+      grid-template-columns: 110px 1fr;
+      gap: 13px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--line);
+      font-size: clamp(11px, 1vw, 14px);
+      line-height: 1.45;
+    }
+    .demo-check strong { color: var(--white); }
+    .demo-check span { color: var(--muted); }
+    .demo-steps {
+      display: flex;
+      gap: 11px;
+      align-items: center;
+      margin: 16px 0 0;
+      color: var(--muted);
+      font-size: clamp(10px, .9vw, 13px);
+    }
+    .step-no {
+      display: grid;
+      place-items: center;
+      width: 22px; height: 22px;
+      border: 1px solid rgba(84, 168, 255, .5);
+      border-radius: 50%;
+      color: var(--blue-soft);
+      font-size: 10px;
+    }
+    .launch-panel {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 21px 22px;
+      border: 1px solid var(--line);
+      background: linear-gradient(145deg, rgba(16, 35, 58, .92), rgba(9, 22, 37, .65));
+    }
+    .launch-top {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      color: var(--muted);
+      font-size: clamp(11px, .98vw, 14px);
+    }
+    .launch-icon {
+      display: grid;
+      place-items: center;
+      width: 37px; height: 37px;
+      border: 1px solid rgba(112, 225, 208, .35);
+      border-radius: 11px;
+      color: var(--cyan);
+      background: rgba(112, 225, 208, .07);
+    }
+    .launch-panel h3 {
+      margin: 23px 0 9px;
+      font-size: clamp(20px, 2.1vw, 29px);
+      line-height: 1.3;
+    }
+    .launch-panel p {
+      max-width: 300px;
+      margin: 0;
+      color: var(--muted);
+      font-size: clamp(12px, 1.05vw, 15px);
+      line-height: 1.5;
+    }
+    .launch-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      width: 100%;
+      margin-top: 25px;
+      padding: 14px 16px;
+      border: 0;
+      color: #04111e;
+      background: linear-gradient(90deg, #79d7ff, #6de4d0);
+      text-decoration: none;
+      font-size: clamp(13px, 1.1vw, 16px);
+      font-weight: 750;
+      transition: filter .15s ease, transform .15s ease;
+    }
+    .launch-btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
+    .launch-url {
+      display: block;
+      margin-top: 11px;
+      color: var(--quiet);
+      font-size: clamp(9px, .82vw, 12px);
+      overflow-wrap: anywhere;
+    }
+    .sr-only {
+      position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+      overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+    }
+    @media (max-width: 720px) {
+      body { overflow: auto; align-items: start; }
+      .deck { width: 100vw; height: auto; min-height: 100vh; aspect-ratio: auto; overflow: visible; }
+      .slide { position: relative; min-height: 100vh; padding: 25px 22px 82px; }
+      .slide:not(.active) { display: none; }
+      .slide.active { display: flex; }
+      .topline { font-size: 11px; }
+      .problem-layout, .feature-columns, .implementation-lower, .demo-layout { grid-template-columns: 1fr; }
+      .problem-layout { gap: 14px; padding-top: 28px; }
+      .idea-art { max-height: 230px; }
+      .problem-points { margin-top: 23px; }
+      .solution-head, .implementation-head, .validation-head, .demo-head { margin-top: 25px; }
+      .solution-stem { height: 17px; }
+      .feature-columns { gap: 24px; }
+      .architecture { grid-template-columns: 1fr; }
+      .connector { height: 19px; transform: rotate(90deg); }
+      .arch-node { min-height: auto; }
+      .implementation-lower { gap: 15px; }
+      .prompt-rules { border-left: 0; border-top: 1px solid var(--line); padding: 14px 0 0; }
+      .score-row { grid-template-columns: 1fr 1fr; }
+      .score:last-child { grid-column: 1 / -1; }
+      .validation-list { grid-template-columns: 1fr; }
+      .validation-item { grid-template-columns: 24px 1fr; gap: 7px 10px; }
+      .change-side, .change-title { grid-column: 2; }
+      .demo-layout { gap: 15px; }
+      .footer { position: fixed; right: 18px; bottom: 12px; left: 18px; z-index: 5; padding: 8px; background: rgba(5, 11, 20, .92); backdrop-filter: blur(12px); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="deck" id="deck" aria-label="AI 개발 기획 설계 도우미 발표 자료">
+    <section class="slide active" aria-label="1장 문제">
+      <div class="topline">
+        <div class="brand"><span class="brand-mark">AI</span><span>개발 기획 설계 도우미</span></div>
+        <span>01 / 문제 · 설명 25초</span>
+      </div>
+      <div class="slide-body problem-layout">
+        <div class="problem-copy">
+          <p class="kicker">01 / 문제</p>
+          <h1>아이디어는 있지만<br><span class="accent">어떤 기능이 필요할지 막막합니다.</span></h1>
+          <p class="subtitle">추상적인 서비스 아이디어를 기능적인 관점에서 구체화하고, 미처 고려하지 못한 사항을 발견하도록 돕습니다.</p>
+          <div class="audience-line">바이브 코딩 입문자 · 1인 개발자</div>
+          <div class="problem-points">
+            <div class="problem-point"><strong>기능 구체화의 어려움</strong>어떤 기능을 넣어야 할지 판단하기 어렵습니다.</div>
+            <div class="problem-point"><strong>기획 경험의 부족</strong>필요한 조건과 고려 사항을 놓치기 쉽습니다.</div>
+          </div>
+        </div>
+        <svg class="idea-art" viewBox="0 0 520 410" role="img" aria-label="추상적인 아이디어가 요구사항과 초기 기획 참고 자료로 정리되는 그림">
+          <defs>
+            <linearGradient id="glow" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#54a8ff" stop-opacity=".33"/>
+              <stop offset="1" stop-color="#70e1d0" stop-opacity=".08"/>
+            </linearGradient>
+            <marker id="arrow" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto">
+              <path d="M0,0 L9,4.5 L0,9" fill="none" stroke="#70e1d0" stroke-width="1.5"/>
+            </marker>
+          </defs>
+          <circle cx="260" cy="202" r="172" fill="url(#glow)" opacity=".55"/>
+          <path d="M144 201 C198 201 197 143 249 143 C299 143 294 201 351 201" fill="none" stroke="#5eafff" stroke-width="2" stroke-dasharray="4 7" marker-end="url(#arrow)"/>
+          <rect x="41" y="150" width="128" height="102" rx="17" fill="#0e2035" stroke="#4779a7"/>
+          <circle cx="72" cy="180" r="7" fill="#70e1d0"/>
+          <circle cx="95" cy="173" r="4" fill="#54a8ff"/>
+          <circle cx="108" cy="194" r="5" fill="#a0caff"/>
+          <circle cx="77" cy="214" r="4" fill="#54a8ff"/>
+          <circle cx="119" cy="224" r="6" fill="#70e1d0"/>
+          <path d="M72 180L95 173L108 194L77 214L119 224M72 180L108 194L119 224" stroke="#4d83b4" stroke-width="1.4" opacity=".85"/>
+          <text x="105" y="273" text-anchor="middle" class="art-label">아이디어</text>
+          <text x="105" y="294" text-anchor="middle" class="art-sub">막연한 시작점</text>
+          <rect x="351" y="104" width="139" height="194" rx="17" fill="#0d1b2d" stroke="#366c9e"/>
+          <path d="M374 139H462M374 155H447M374 184H457M374 200H430M374 229H461M374 245H441" stroke="#47759e" stroke-width="3" stroke-linecap="round"/>
+          <circle cx="365" cy="139" r="4" fill="#70e1d0"/>
+          <circle cx="365" cy="184" r="4" fill="#54a8ff"/>
+          <circle cx="365" cy="229" r="4" fill="#70e1d0"/>
+          <path d="M371 270H465" stroke="#54a8ff" stroke-width="1" opacity=".5"/>
+          <text x="421" y="325" text-anchor="middle" class="art-label">초기 기획안</text>
+          <text x="421" y="347" text-anchor="middle" class="art-sub">AI 제안 참고 자료</text>
+          <circle cx="252" cy="90" r="4" fill="#70e1d0"/>
+          <circle cx="296" cy="274" r="5" fill="#54a8ff"/>
+          <circle cx="221" cy="308" r="3" fill="#a0caff"/>
+        </svg>
+      </div>
+    </section>
+
+    <section class="slide" aria-label="2장 해결">
+      <div class="topline">
+        <div class="brand"><span class="brand-mark">AI</span><span>개발 기획 설계 도우미</span></div>
+        <span>02 / 해결 · 설명 25초</span>
+      </div>
+      <div class="slide-body solution-head">
+        <p class="kicker">한 번의 입력, 두 가지 초기 기획 참고 자료</p>
+        <h2>아이디어를 <span class="accent">분석하고 설계합니다</span></h2>
+        <div class="solution-source"><i class="source-dot"></i>서비스 아이디어 입력</div>
+        <span class="solution-stem"></span>
+        <div class="feature-columns">
+          <article class="feature">
+            <span class="feature-no">핵심 기능 1</span>
+            <h3>아이디어 분석 및<br>요구사항 정의</h3>
+            <ul class="feature-list">
+              <li>예 또는 아니요로 확인할 요구사항 6~10개</li>
+              <li>빠진 조건과 모호한 표현</li>
+              <li>초안에 관련된 보안 및 권한 위험</li>
+            </ul>
+            <p class="solution-purpose">개발 범위와 확인할 조건을 검토하도록 제안합니다.</p>
+          </article>
+          <article class="feature">
+            <span class="feature-no">핵심 기능 2</span>
+            <h3>초기 추천 기획안 및<br>개발 구조 설계</h3>
+            <ul class="feature-list">
+              <li>문제를 보완한 추천 기획안 하나</li>
+              <li>전체 개발 기능의 번호 목차</li>
+              <li>기능명과 순서 이유를 담은 개발 단계</li>
+            </ul>
+            <p class="solution-purpose">초기 개발 순서를 참고하도록 제안합니다.</p>
+          </article>
+        </div>
+        <p class="plan-disclaimer"><strong>현재 구현</strong> 요구사항 분석과 초기 추천 문안을 제공합니다. <strong>다음 개발 단계</strong> 제안을 검토한 뒤 실제 서비스 기능을 별도로 구현합니다. AI 제안은 확정된 개발 설계안이 아니며, 앱이 기능을 구현하거나 외부 자료로 검증하지 않습니다.</p>
+      </div>
+    </section>
+
+    <section class="slide" aria-label="3장 구현">
+      <div class="topline">
+        <div class="brand"><span class="brand-mark">AI</span><span>개발 기획 설계 도우미</span></div>
+        <span>03 / 구현 · 설명 40초</span>
+      </div>
+      <div class="slide-body implementation-head">
+        <p class="kicker">Streamlit · Python · Solar API</p>
+        <h2>AI 개발 기획 설계 도우미의 구현 구조</h2>
+
+        <div class="architecture" aria-label="시스템 흐름도">
+          <div class="arch-node">
+            <span class="arch-label">화면 · Streamlit</span>
+            <span class="arch-main">입력창 하나<br>분석 버튼 하나</span>
+            <span class="arch-detail">빈 입력은 안내로 종료<br>정상 입력은 API 키 확인 후 분석</span>
+            <div class="branch">
+              <div class="branch-item">빈 입력<span>API 호출 없음</span></div>
+              <div class="branch-item">정상 입력<span>키 확인 후 호출 1회</span></div>
+            </div>
+          </div>
+          <div class="connector" aria-hidden="true">
+            <svg viewBox="0 0 44 20"><path d="M2 10H37" stroke="#54a8ff" stroke-width="1.5"/><path d="M32 4L39 10L32 16" fill="none" stroke="#70e1d0" stroke-width="1.5"/></svg>
+          </div>
+          <div class="arch-node primary">
+            <span class="arch-label">Python · app.py</span>
+            <span class="arch-main">analyze_brief()</span>
+            <span class="arch-detail">SYSTEM_PROMPT와 초안을 묶어<br>solar.chat 한 번에 전달합니다.</span>
+          </div>
+          <div class="connector" aria-hidden="true">
+            <svg viewBox="0 0 44 20"><path d="M2 10H37" stroke="#54a8ff" stroke-width="1.5"/><path d="M32 4L39 10L32 16" fill="none" stroke="#70e1d0" stroke-width="1.5"/></svg>
+          </div>
+          <div class="arch-node">
+            <span class="arch-label">solar.py · Solar API</span>
+            <span class="arch-main">Solar Mini 4.5</span>
+            <span class="arch-detail">한 번의 Solar 응답에서<br>두 기능의 초기 참고 결과를 받아 표시합니다.</span>
+          </div>
+        </div>
+
+        <div class="implementation-lower">
+          <div class="code-block">
+            <div class="code-title"><span>초안과 SYSTEM_PROMPT를 한 번의 호출로 전달</span><span>app.py</span></div>
+            <pre><span class="code-blue">def</span> <span class="code-green">analyze_brief</span>(text):
+    messages = [
+        {"role": "system", "content": SYSTEM_PROMPT},
+        {"role": "user", "content": text},
+    ]
+    result = chat(messages, model=MODEL,
+                  temperature=TEMPERATURE,
+                  max_tokens=MAX_TOKENS)
+    <span class="code-blue">return</span> result["choices"][0]["message"]["content"]</pre>
+          </div>
+          <div class="prompt-rules">
+            <h3>SYSTEM_PROMPT 주요 규칙</h3>
+            <p class="rule-line"><i></i><span>요구사항 6~10개를 번호가 있는 독립 문장으로 작성하고 예·아니요로 확인</span></p>
+            <p class="rule-line"><i></i><span>누락·모호함과 관련 위험만 근거에 맞게 설명</span></p>
+            <p class="rule-line"><i></i><span>전체 기능 목차와 기능명·권장 순서의 이유를 제시</span></p>
+            <p class="rule-line"><i></i><span>필수 항목을 빠뜨리지 않고 초보자도 이해하게 간결하게 작성</span></p>
+            <div class="settings-line">
+              <span class="setting">TEMPERATURE 0.3</span>
+              <span>응답의 무작위성을 낮춰 일관성을 높입니다.</span>
+            </div>
+            <div class="settings-line">
+              <span class="setting">MAX_TOKENS 1500</span>
+              <span>답변 길이의 상한을 정합니다.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide" aria-label="4장 검증">
+      <div class="topline">
+        <div class="brand"><span class="brand-mark">AI</span><span>개발 기획 설계 도우미</span></div>
+        <span>04 / 검증 · 설명 30초</span>
+      </div>
+      <div class="slide-body validation-head">
+        <p class="kicker">사용자 수동 테스트와 코드 검토</p>
+        <h2>요구사항 기준으로 <span class="accent">확인했습니다</span></h2>
+        <div class="score-row">
+          <div class="score">
+            <div class="score-label">수동 테스트</div>
+            <div class="score-value">4<span>/4</span></div>
+            <div class="score-detail">사용자 보고 · 모두 PASS</div>
+          </div>
+          <div class="score">
+            <div class="score-label">요구사항 자가 채점</div>
+            <div class="score-value">10<span>/10</span></div>
+            <div class="score-detail">미충족 항목 없음</div>
+          </div>
+          <div class="score">
+            <div class="score-label">테스트 입력 범위</div>
+            <div class="score-value" style="font-size:clamp(19px,2.2vw,31px); letter-spacing:-.04em; margin-top:17px;">정상 입력 2개<br>빈 입력 · 주제 외 입력</div>
+            <div class="score-detail">2026-12-08 최종 수동 테스트</div>
+          </div>
+        </div>
+        <div class="validation-list">
+          <div class="validation-item">
+            <div class="check">01</div>
+            <div class="change-title">요구사항 문장 규칙<br>AI 코드 리뷰 #5</div>
+            <div class="change-side"><strong>수정 전</strong>생성 개수만 정해 문장 형식과 예·아니요 판정 기준이 모호했습니다.</div>
+            <div class="change-side after"><strong>수정 후</strong>6~10개를 번호가 붙은 독립 문장으로 쓰고, 각 문장을 예·아니요로 확인하게 했습니다.</div>
+          </div>
+          <div class="validation-item">
+            <div class="check">02</div>
+            <div class="change-title">권장 개발 순서</div>
+            <div class="change-side"><strong>수정 전</strong>기능 목차와 순서만 안내해 기능명과 순서의 이유가 빠질 수 있었습니다.</div>
+            <div class="change-side after"><strong>수정 후</strong>목차 번호와 기능명을 연결하고, 초보자가 이해할 수 있는 개발 이유를 덧붙입니다.</div>
+          </div>
+          <div class="validation-item">
+            <div class="check">03</div>
+            <div class="change-title">답변 분량 지침</div>
+            <div class="change-side"><strong>수정 전</strong>간결하게 쓰라는 지시만 있어 필수 항목이나 초보자용 설명이 빠질 수 있었습니다.</div>
+            <div class="change-side after"><strong>수정 후</strong>중복은 줄이되 필수 항목을 모두 다루고, 이해에 필요한 설명은 남깁니다.</div>
+          </div>
+        </div>
+        <p class="measurement-note">자가 채점 근거는 사용자 수동 테스트 4개와 Codex 코드 검토입니다. API 호출 횟수는 구현 경로로 확인했으며 실제 네트워크에서 계측하지 않았습니다.</p>
+      </div>
+    </section>
+
+    <section class="slide" aria-label="5장 시연">
+      <div class="topline">
+        <div class="brand"><span class="brand-mark">AI</span><span>개발 기획 설계 도우미</span></div>
+        <span>05 / 앱 시연 · 1분</span>
+      </div>
+      <div class="slide-body demo-head">
+        <p class="kicker">requirements.md 정상 테스트 입력</p>
+        <h2>입력 한 번으로 <span class="accent">두 결과를 확인합니다</span></h2>
+        <div class="demo-layout">
+          <div>
+            <div class="demo-input">
+              <span class="demo-label">시연 입력 예시</span>
+              개발 초보자가 AI가 제안한 터미널 명령의 위험을 실행 전에 확인하는 앱을 만들고 싶습니다. 명령이 하는 일과 위험 수준을 알려 주고, 파일 삭제나 개인정보 노출 가능성을 설명합니다.
+            </div>
+            <div class="demo-checks">
+              <div class="demo-check"><strong>기능 1 확인</strong><span>요구사항 6~10개, 누락·모호한 조건, 관련 보안·권한 위험</span></div>
+              <div class="demo-check"><strong>기능 2 확인</strong><span>초기 추천 기획안 하나, 전체 기능 목차, 기능명과 이유가 있는 권장 순서</span></div>
+            </div>
+            <div class="demo-steps">
+              <span class="step-no">1</span><span>초안을 입력합니다</span>
+              <span class="step-no">2</span><span>요구사항 분석을 누릅니다</span>
+              <span class="step-no">3</span><span>두 결과를 확인합니다</span>
+            </div>
+          </div>
+          <aside class="launch-panel">
+            <div>
+              <div class="launch-top">
+                <span class="launch-icon" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 20 20" fill="none"><path d="M4 10h11M10 5l5 5-5 5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </span>
+                공개 앱
+              </div>
+              <h3>직접 앱을 열어<br><span class="accent">결과를 확인해 보세요</span></h3>
+              <p>왼쪽 예시를 입력하면 두 기능의 초기 기획 참고 자료를 확인할 수 있습니다. 구현 결과가 아니라 검토를 위한 AI 제안입니다.</p>
+            </div>
+            <div>
+              <a class="launch-btn" href="https://nova-ai-planner.streamlit.app" target="_blank" rel="noopener noreferrer">
+                <span>AI 개발 기획 설계 도우미 열기</span>
+                <span aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 20 20" fill="none"><path d="M5 15L15 5M7 5h8v8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </span>
+              </a>
+              <span class="launch-url">nova-ai-planner.streamlit.app</span>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <nav class="footer" aria-label="슬라이드 이동">
+      <div class="progress-track" aria-hidden="true"><div class="progress-fill" id="progress"></div></div>
+      <span class="page-count" id="pageCount" aria-live="polite">01 / 05</span>
+      <div class="nav-buttons">
+        <button class="nav-btn" id="prev" type="button" aria-label="이전 슬라이드">
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M12.5 4.5L7 10l5.5 5.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <button class="nav-btn" id="next" type="button" aria-label="다음 슬라이드">
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M7.5 4.5L13 10l-5.5 5.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+    </nav>
+    <div class="sr-only" id="announcement" aria-live="polite"></div>
+  </main>
+  <script>
+    (() => {
+      const slides = Array.from(document.querySelectorAll(".slide"));
+      const progress = document.getElementById("progress");
+      const pageCount = document.getElementById("pageCount");
+      const announcement = document.getElementById("announcement");
+      let current = 0;
+
+      function show(index) {
+        current = Math.max(0, Math.min(slides.length - 1, index));
+        slides.forEach((slide, i) => {
+          slide.classList.toggle("active", i === current);
+          slide.setAttribute("aria-hidden", i === current ? "false" : "true");
+        });
+        progress.style.width = ((current + 1) / slides.length * 100) + "%";
+        const page = String(current + 1).padStart(2, "0") + " / " + String(slides.length).padStart(2, "0");
+        pageCount.textContent = page;
+        announcement.textContent = (current + 1) + "장: " + slides[current].getAttribute("aria-label");
+      }
+
+      document.getElementById("prev").addEventListener("click", () => show(current - 1));
+      document.getElementById("next").addEventListener("click", () => show(current + 1));
+      document.addEventListener("keydown", (event) => {
+        if (event.altKey || event.ctrlKey || event.metaKey) return;
+        if (event.key === "ArrowRight" || event.key === "PageDown" || event.key === " ") {
+          event.preventDefault();
+          show(current + 1);
+        } else if (event.key === "ArrowLeft" || event.key === "PageUp") {
+          event.preventDefault();
+          show(current - 1);
+        } else if (event.key === "Home") {
+          show(0);
+        } else if (event.key === "End") {
+          show(slides.length - 1);
+        }
+      });
+      show(0);
+    })();
+  </script>
+</body>
+</html>

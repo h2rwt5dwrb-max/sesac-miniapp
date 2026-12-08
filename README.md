@@ -8,6 +8,8 @@ API 키는 `.env`(내 컴퓨터), GitHub Secrets(AI 코드 리뷰), Streamlit Se
 
 [https://nova-ai-planner.streamlit.app](https://nova-ai-planner.streamlit.app)
 
+발표 자료: [https://nova-ai-planner-presentation.vercel.app/](https://nova-ai-planner-presentation.vercel.app/)
+
 ## 파일 안내
 
 | 시간 | 파일 또는 폴더 | 하는 일 |
@@ -132,3 +134,7 @@ Codex 가 파일을 바꿀 때마다 아래 표에 한 줄씩 더합니다(AGENT
 | 2026-12-08 | 출력 분량 지침 보강 및 토큰 상한 복원 | `app.py` | SYSTEM_PROMPT에 간결성·필수 항목·초보자 설명 기준을 추가하고 MAX_TOKENS를 1500으로 설정 |
 | 2026-12-08 | 현재 요구사항·구현 기준으로 README 최신화 | `README.md` | 주요 기능·시스템 구조·핵심 코드 설명과 4/4 수동 테스트·10/10 자가 채점 근거를 갱신하고 리뷰 #9 기록 및 서비스 소개를 정리 |
 | 2026-12-08 | 공개 배포 URL 기록 | `README.md` | 공개 URL 항목에 Streamlit 앱 주소 추가 |
+| 2026-12-08 | 5장 HTML 발표자료 제작 | `presentation/index.html`, `README.md` | 문제·해결·구현·검증·시연 내용을 16:9 단일 페이지 발표자료로 구성하고 방향키·버튼 이동과 공개 앱 링크 추가 |
+| 2026-12-08 | 발표 문제 정의와 구현 수준 표현 수정 | `presentation/index.html`, `README.md` | 문제 제목·소개·문제 항목을 요청 문구로 바꾸고 AI 결과가 초기 기획 참고 자료이며 실제 구현·외부 검증이 아님을 명시 |
+| 2026-12-08 | 3장 구현 구조와 4장 개선 전후 설명 수정 | `presentation/index.html`, `README.md` | 글 요약 템플릿 언급을 제거하고 현재 앱의 입력·프롬프트·호출 흐름과 설정 목적을 정리했으며 개선 전후를 짝지어 표시 |
+| 2026-12-08 | 발표 자료 공개 URL 추가 | `README.md` | 공개 URL 항목에 Vercel 발표 자료 주소를 추가 |
