@@ -1,79 +1,125 @@
 # 미니 앱: Streamlit 화면 하나에 Solar 호출을 이은 앱입니다.
 # 실행: uv run streamlit run app.py
 # "바꿀 자리" 주석 세 곳을 내 주제에 맞게 바꿉니다.
+import json
+import logging
 import os
 import re
 from html import escape
 
-import requests
 import streamlit as st
 from dotenv import load_dotenv
+from openai import APIError, APIStatusError
+from pydantic import ValidationError
 
-from solar import chat
+from solar import StructuredChatResult, chat
+from planner import (
+    PlanningValidationError,
+    V2Analysis,
+    render_analysis_markdown,
+    select_tool_context,
+    validate_catalog_references,
+)
 
 # 바꿀 자리: SYSTEM_PROMPT 와 생성 파라미터
-SYSTEM_PROMPT = """너는 개발 경험과 기획 지식이 부족한 바이브 코딩 입문자와 1인 개발자를 돕는 AI 개발 기획 설계 도우미다.
-사용자가 입력한 서비스 기획 초안을 바탕으로 아래 두 영역을 간결한 일반 텍스트와 Markdown 제목으로 한국어로 작성한다.
-소프트웨어나 서비스 기획과 관계없는 입력이면 다른 주제의 답을 하지 말고, 이 앱이 서비스 기획과 개발 범위를 설계하는 도구라고 짧게 안내한다.
+SYSTEM_PROMPT = """## 역할
+너는 입문자와 1인 개발자를 돕는 소프트웨어 기획 설계 도우미다.
 
-## 핵심 기능 1. 아이디어 분석 및 요구사항 정의
-### 구체적인 요구사항
-- 기획 초안에 근거한 요구사항을 6~10개 작성한다.
-- 각 요구사항은 서로 독립된 완전한 한 문장으로 작성하고, 번호를 1부터 빠짐없이 순서대로 붙인다.
-- 각 문장은 관찰하거나 확인할 수 있는 조건 하나만 담아 예 또는 아니요로 판정할 수 있게 명확히 쓴다. 여러 조건을 한 문장에 묶거나 모호한 표현을 쓰지 않는다.
-### 누락 사항과 모호한 조건
-- 개발 범위나 사용 흐름에서 확인이 필요한 누락과 모호함을 짚는다.
-### 보안 및 권한 관련 위험
-- 입력과 관련된 위험만 설명한다. 해당 위험을 뒷받침할 내용이 없으면 억지로 만들지 말고 확인되지 않았다고 쓴다.
+## 배경
+사용자는 아이디어와 개발 목적, 경험, 운영체제, 플랫폼, 예산, 목표 기간, 우선순위를 제공한다. 기술 후보는 함께 전달되는 로컬 JSON 자료뿐이다.
 
-## 핵심 기능 2. 초기 추천 기획안 및 개발 구조 설계
-### 추천 기획안
-- 기존 기획의 확인된 문제를 보완한 일관된 기획안 하나만 제시한다. 여러 규모나 대안을 비교하지 않는다.
-### 전체 개발 기능 목차
-- 필요한 개발 기능 전체를 빠짐없이 번호가 있는 목차로 적는다.
-- 각 목차 항목에는 기능을 쉽게 알아볼 수 있는 짧은 이름을 붙인다.
-### 권장 개발 순서
-- 목차의 번호와 기능명을 함께 적어 개발 순서를 설명한다.
-- 각 기능을 그 순서에 만드는 이유를 초보자도 이해할 수 있는 쉬운 말로 덧붙인다.
-- 목차 번호만 나열하지 말고, 먼저 필요한 기능이 무엇을 준비해 주는지 설명한다.
+## 할 일
+1. 기획 입력에 근거해 예/아니요로 확인 가능한 요구사항 6~10개, 누락 정보, 모호한 조건, 근거가 있는 보안·권한 위험을 작성한다.
+2. 기획안 개요, 대상 사용자, 기능 요구사항, 비기능 요구사항, 기술 구성, 개발 계획, 비용, 위험 요소, 테스트 계획, 출처에 필요한 정보를 구조화한다.
+3. tool_recommendations의 기술 id와 대안 id는 반드시 전달된 기술 후보 자료의 id만 사용한다. development_flow의 technology_ids는 그중 실제 추천한 기본 기술 id만 사용한다. 적합한 후보가 없으면 억지로 추천하지 않는다.
+4. 전체 로컬 카탈로그에도 없는 필요 기술은 unverified_additions에만 이름·분류·필요 용도·추가 검토 이유를 적는다. 단계에 넣을 때는 unverified_addition_names에 해당 이름을 그대로 적는다. 미검증 추가 제안에는 가격, 과금, URL, 출처, 호환성 주장을 절대 넣지 않는다. 앱은 미검증 상태와 가격·공식 사이트·출처·호환성을 확인하지 않았다는 안내를 표시한다.
+5. 가격, 과금, 장단점, 공식 사이트와 문서 주소는 전달된 후보 자료의 값만 사용한다. 앱이 자료에서 직접 붙인다. 통화 변환이나 전체 비용 합산을 하지 않는다. 자료를 조사한 것처럼 말하지 않는다.
+6. 구조도는 전체 개발 기능을 서비스-주요 기능-하위 기능으로 나타내는 Mermaid flowchart TD를 만든다.
 
-### 전체 개발 기능 구조도
-- 같은 응답 끝에 Mermaid 코드 블록 하나를 추가해 입력한 아이디어에 맞는 전체 서비스 구조를 표현한다.
-- 상자 노드는 서비스, 주요 기능, 하위 기능의 세 단계로 구성하고 연결선으로 부모와 하위 기능의 관계를 나타낸다.
-- 아래 형식처럼 `flowchart TD`, `id["상자 이름"]`, `부모 --> 자식`만 사용한다. 노드 이름은 한국어로 쓰고, HTML·링크·클릭 동작·스타일 선언은 넣지 않는다.
-```mermaid
-flowchart TD
-  service["서비스"]
-  service --> feature1
-  feature1["주요 기능"]
-  feature1 --> sub1
-  sub1["하위 기능"]
-```
-- 구조도는 추천 기획안의 전체 기능 목차를 반영하고, 기존 두 핵심 기능의 텍스트 분석 결과는 그대로 제공한다.
+## 출력 형식
+반드시 전달된 Pydantic 구조화 출력 스키마를 따른다. 내용과 설명은 한국어로 쓴다. 프로젝트 기획과 무관한 입력은 is_project_brief=false로 표시하고 짧은 안내만 작성한다.
 
-초안에 없는 사용자, 수치, 정책이나 사실을 만들어내지 않는다. 확인이 필요한 정보는 질문으로 구분한다. 외부 자료를 조사하거나 검증했다고 주장하지 않는다. 규모별 기획안 비교, 목차별 심화 분석, 외부 데이터 연동, RAG는 이 V1 범위에 포함하지 않는다.
-작성 원칙:
-- 불필요한 설명과 중복 표현을 최소화한다.
-- 핵심 내용을 중심으로 간결하고 명확하게 작성한다.
-- 모든 필수 항목이 누락되지 않도록 답변 분량을 적절히 배분한다.
-- 간결성을 유지하되 초보자의 이해에 필요한 설명은 생략하지 않는다.
-결과는 짧고 명확한 한국어로 작성한다."""
+## 작성 원칙
+초안에 없는 사용자, 숫자, 정책, 호환성, 비용, 보안 사실을 만들지 않는다. 부족한 정보는 누락 또는 모호한 조건으로 둔다. 구조도에 문제가 있어도 나머지 기획 결과를 유지한다. 보안 위험은 초안에 근거가 있을 때만 제시한다."""
 MODEL = "solar-mini-4-5"
 TEMPERATURE = 0.3  # 낮을수록 같은 입력에 비슷한 답이 나옵니다
-MAX_TOKENS = 1500  # 답 길이의 상한(토큰 수)
+MAX_TOKENS = 5000  # 구조화된 V2 기획안과 단계별 자료를 담을 답 길이 상한
+DIAGNOSTICS_LOGGER = logging.getLogger("miniapp.analysis")
+
+
+class AnalysisFailure(ValueError):
+    """분석 실패를 민감한 입력이나 원문 없이 표시하기 위한 예외."""
+
+    def __init__(self, error_type, validation_item, finish_reason=None, output_tokens=None):
+        self.error_type = error_type
+        self.validation_item = validation_item
+        self.finish_reason = finish_reason
+        self.output_tokens = output_tokens
+        super().__init__(validation_item)
+
+
+def _safe_validation_item(error):
+    if isinstance(error, PlanningValidationError):
+        return error.item
+    if isinstance(error, ValidationError):
+        allowed = {
+            "is_project_brief", "out_of_scope_message", "requirement_audit", "requirements",
+            "missing_information", "ambiguities", "security_risks", "overview", "target_users",
+            "functional_requirements", "nonfunctional_requirements", "tool_recommendations",
+            "tool_id", "alternative_ids", "unverified_additions", "name", "category",
+            "needed_for", "reason", "development_flow", "order", "title", "description",
+            "technology_ids", "unverified_addition_names", "risks", "test_plan", "mermaid_diagram",
+        }
+        for issue in error.errors(include_input=False):
+            path = [part for part in issue.get("loc", ()) if isinstance(part, str)]
+            safe_path = [part for part in path if part in allowed]
+            if safe_path:
+                return ".".join(safe_path)
+        return "structured_output_schema"
+    return "structured_output_parse"
+
+
+def _safe_finish_reason(value):
+    allowed = {"stop", "length", "tool_calls", "function_call", "content_filter"}
+    return value if isinstance(value, str) and value in allowed else "unavailable"
 
 KEY_HELP = ".env 파일에 UPSTAGE_API_KEY=키 한 줄을 적고 저장합니다. 배포한 앱은 Streamlit Secrets 에 같은 이름으로 넣습니다."
 
 
-# 바꿀 자리: 통합 분석 기능 함수. 한 번의 호출로 기획 분석과 추천안을 만듭니다
-def analyze_brief(text):
+# 바꿀 자리: 통합 분석 기능 함수. 한 번의 호출로 기술 자료와 기획안을 만듭니다
+def analyze_brief(text, conditions):
+    selected_tools = select_tool_context(conditions)
     messages = [
         {"role": "system", "content": SYSTEM_PROMPT},
-        {"role": "user", "content": text},
+        {
+            "role": "user",
+            "content": json.dumps(
+                {"기획 초안": text, "사용자 조건": conditions, "기술 후보 자료": selected_tools},
+                ensure_ascii=False,
+            ),
+        },
     ]
-    result = chat(messages, model=MODEL, temperature=TEMPERATURE, max_tokens=MAX_TOKENS)
-    return result["choices"][0]["message"]["content"]
-
+    result = chat(
+        messages,
+        model=MODEL,
+        temperature=TEMPERATURE,
+        max_tokens=MAX_TOKENS,
+        output_schema=V2Analysis,
+    )
+    response_metadata = result if isinstance(result, StructuredChatResult) else None
+    if response_metadata is not None:
+        if response_metadata.finish_reason == "length":
+            raise AnalysisFailure("OutputTruncated", "max_tokens", response_metadata.finish_reason, response_metadata.output_tokens)
+        if response_metadata.parsing_error is not None:
+            raise AnalysisFailure(type(response_metadata.parsing_error).__name__, _safe_validation_item(response_metadata.parsing_error), response_metadata.finish_reason, response_metadata.output_tokens)
+        result = response_metadata.parsed
+    if not isinstance(result, V2Analysis):
+        raise AnalysisFailure("UnexpectedResponseType", "parsed_response_type", getattr(response_metadata, "finish_reason", None), getattr(response_metadata, "output_tokens", None))
+    try:
+        validate_catalog_references(result, selected_tools)
+    except PlanningValidationError as error:
+        raise AnalysisFailure(type(error).__name__, error.item, getattr(response_metadata, "finish_reason", None), getattr(response_metadata, "output_tokens", None)) from None
+    return render_analysis_markdown(result, selected_tools, conditions)
 
 MERMAID_BLOCK = re.compile(r"```mermaid\s*\n(.*?)```", re.IGNORECASE | re.DOTALL)
 MERMAID_HEADER = re.compile(r"^flowchart\s+TD$", re.IGNORECASE)
@@ -308,8 +354,8 @@ def split_analysis_sections(text):
 
 def error_text(error):
     # 호출 실패를 상태 코드별 한글 안내로 바꿉니다
-    if isinstance(error, requests.HTTPError):
-        code = error.response.status_code
+    if isinstance(error, APIStatusError):
+        code = error.status_code
         if code == 401:
             return "키가 맞지 않습니다(401). .env 의 UPSTAGE_API_KEY 를 확인합니다. 배포한 앱은 Streamlit Secrets 를 확인합니다."
         if code == 403:
@@ -329,9 +375,28 @@ def run_feature(feature, *inputs):
     try:
         with st.spinner("Solar 가 답을 쓰고 있습니다"):
             return feature(*inputs)
-    except (KeyError, IndexError, ValueError):  # 답이 예상과 다른 모양일 때
+    except AnalysisFailure as error:
+        DIAGNOSTICS_LOGGER.warning(
+            "analysis_failed error_type=%s validation_item=%s finish_reason=%s max_tokens=%d output_tokens=%s",
+            error.error_type,
+            error.validation_item,
+            _safe_finish_reason(error.finish_reason),
+            MAX_TOKENS,
+            error.output_tokens if isinstance(error.output_tokens, int) else "unavailable",
+        )
         st.error("Solar 가 예상과 다른 응답을 돌려줬습니다. 잠시 뒤 다시 누릅니다.")
-    except requests.RequestException as error:
+    except (KeyError, IndexError, ValueError) as error:  # 답이 예상과 다른 모양일 때
+        DIAGNOSTICS_LOGGER.warning(
+            "analysis_failed error_type=%s validation_item=%s finish_reason=%s max_tokens=%d output_tokens=%s",
+            type(error).__name__, "application_validation", "unavailable", MAX_TOKENS, "unavailable",
+        )
+        st.error("Solar 가 예상과 다른 응답을 돌려줬습니다. 잠시 뒤 다시 누릅니다.")
+    except APIError as error:
+        status = error.status_code if isinstance(error, APIStatusError) else "unavailable"
+        DIAGNOSTICS_LOGGER.warning(
+            "analysis_failed error_type=%s validation_item=%s finish_reason=%s max_tokens=%d output_tokens=%s",
+            type(error).__name__, f"api_status_{status}", "unavailable", MAX_TOKENS, "unavailable",
+        )
         st.error(error_text(error))
     return None
 
@@ -396,20 +461,36 @@ st.markdown(
 )
 st.title("AI 개발 기획 설계 도우미")
 st.write("아이디어를 분석해 구체적인 요구사항을 정의하고 누락·모호한 조건과 관련 보안·권한 위험을 살펴봅니다. 이어 기존 아이디어를 보완한 초기 추천 기획안과 전체 개발 구조 및 권장 개발 순서를 설계합니다.")
-st.caption("AI가 제안한 내용이며 외부 자료로 사실 여부를 검증하지 않았습니다.")
+st.caption("기획 내용은 AI가 만든 초기 제안입니다. 기술 정보와 출처는 저장된 공식 자료와 확인 날짜를 함께 표시합니다.")
 if not os.getenv("UPSTAGE_API_KEY"):
     st.warning("API 키가 없습니다. " + KEY_HELP)
 
 with st.container(border=True):
     st.subheader("기획 초안 입력")
     brief = st.text_area("기획 초안", height=220, placeholder="만들고 싶은 서비스 아이디어와 떠올린 기능을 적어 주세요.")
+    st.selectbox("개발 목적", ["웹 서비스", "모바일 앱", "내부 업무 도구", "자동화·CLI", "데이터·AI 서비스", "기타"], key="development_purpose")
+    st.selectbox("개발 경험", ["입문", "초급", "중급", "고급", "미지정"], key="experience")
+    st.selectbox("운영체제", ["Windows", "macOS", "Linux", "기타", "미지정"], key="operating_system")
+    st.selectbox("서비스 플랫폼", ["웹", "iOS", "Android", "데스크톱", "서버/API", "기타", "미지정"], key="service_platform")
+    st.text_input("예산", value="미정", placeholder="예: 무료 중심, 월 3만 원 이내", key="budget")
+    st.text_input("목표 기간", value="미정", placeholder="예: 2주, 한 달", key="target_timeline")
+    st.multiselect("우선순위", ["빠른 개발", "비용 절감", "쉬운 학습", "보안", "확장성", "AI 코딩 도구"], default=["쉬운 학습"], key="priorities")
     analyze_clicked = st.button("요구사항 분석", type="primary")
 
 if analyze_clicked:
     if not brief.strip():
         st.info("입력 칸이 비어 있습니다. 내용을 적은 뒤 다시 누릅니다.")  # 빈 입력은 호출하지 않습니다
     else:
-        answer = run_feature(analyze_brief, brief)
+        conditions = {
+            "development_purpose": st.session_state.development_purpose,
+            "experience": st.session_state.experience,
+            "operating_system": st.session_state.operating_system,
+            "service_platform": st.session_state.service_platform,
+            "budget": st.session_state.budget.strip() or "미지정",
+            "target_timeline": st.session_state.target_timeline.strip() or "미지정",
+            "priorities": st.session_state.priorities,
+        }
+        answer = run_feature(analyze_brief, brief, conditions)
         if answer:
             try:
                 text_answer, diagram = extract_feature_diagram(answer)

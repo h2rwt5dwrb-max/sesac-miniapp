@@ -1,0 +1,585 @@
+{
+  "schema_version": "1.0",
+  "checked_at": "2026-12-14",
+  "source_policy": "Context7과 공개 공식 문서, 공식 가격·라이선스 페이지를 확인했습니다. 확인되지 않은 항목은 null입니다.",
+  "null_policy": "공식 출처에서 확인하지 못했거나 단일한 가격·환경으로 정리할 수 없는 값은 null입니다.",
+  "tools": [
+    {
+      "id": "python",
+      "name": "Python",
+      "category": "언어",
+      "suitable_purpose": "웹 백엔드, 자동화, 데이터 분석, AI 응용을 빠르게 개발할 때 적합합니다.",
+      "supported_environment": "공식 구현체는 Windows, macOS, Linux 등 주요 플랫폼에서 사용할 수 있습니다.",
+      "prerequisites": "변수, 조건문, 반복문, 함수의 기초가 있으면 시작하기 쉽습니다. 공식 튜토리얼은 프로그래밍 경험이 있는 Python 입문자를 대상으로 합니다.",
+      "advantages": ["간결한 문법과 풍부한 표준 라이브러리", "스크립팅과 빠른 애플리케이션 개발에 적합"],
+      "tradeoffs": ["동적 타입 언어라 일부 오류는 실행 중 발견될 수 있어 테스트가 중요합니다."],
+      "pricing": {
+        "billing_model": "Python 소프트웨어는 오픈소스이며 사용료 없이 배포됩니다. 실행 환경이나 호스팅 비용은 별도입니다.",
+        "details": null,
+        "official_source": "https://docs.python.org/3/license.html"
+      },
+      "official_site": "https://www.python.org/",
+      "documentation_sources": ["https://docs.python.org/3/tutorial/", "https://docs.python.org/3/library/security_warnings.html", "https://docs.python.org/3/license.html"],
+      "security_considerations": "신뢰할 수 없는 데이터에 pickle을 사용하지 말고, 보안용 난수에는 random 대신 secrets를 사용합니다.",
+      "checked_at": "2026-12-14"
+    },
+    {
+      "id": "javascript",
+      "name": "JavaScript",
+      "category": "언어",
+      "suitable_purpose": "브라우저에서 동작하는 인터랙티브 웹 기능과 Node.js 기반 서버 프로그램을 만들 때 적합합니다.",
+      "supported_environment": "브라우저와 Node.js 같은 서버 런타임에서 사용할 수 있습니다. 실제 API는 실행 환경에 따라 다릅니다.",
+      "prerequisites": "HTML과 CSS, 기본 프로그래밍 문법을 익히면 웹 화면 개발을 시작하기 좋습니다.",
+      "advantages": ["브라우저에서 별도 플러그인 없이 실행됩니다.", "웹 프런트엔드와 서버 개발에 같은 언어를 사용할 수 있습니다."],
+      "tradeoffs": null,
+      "pricing": {
+        "billing_model": null,
+        "details": null,
+        "official_source": null
+      },
+      "official_site": "https://tc39.es/",
+      "documentation_sources": ["https://tc39.es/ecma262/", "https://developer.mozilla.org/en-US/docs/Web/JavaScript", "https://developer.mozilla.org/en-US/docs/Web/Security/Attacks/XSS"],
+      "security_considerations": "신뢰하지 않는 문자열을 HTML로 삽입하거나 eval 계열로 실행하지 말고, 입력 검증과 출력 이스케이프를 적용합니다.",
+      "checked_at": "2026-12-14",
+      "unverified_fields": ["pricing", "tradeoffs"]
+    },
+    {
+      "id": "typescript",
+      "name": "TypeScript",
+      "category": "언어",
+      "suitable_purpose": "JavaScript 프로젝트에 정적 타입 검사를 더해 큰 코드베이스의 변경과 협업을 관리할 때 적합합니다.",
+      "supported_environment": "컴파일 또는 변환 후 브라우저, Node.js 등 JavaScript 런타임에서 사용합니다.",
+      "prerequisites": "JavaScript 기초를 알고 있으면 타입, 인터페이스, 제네릭을 배우기 수월합니다.",
+      "advantages": ["타입 검사와 편집기 도구 지원으로 코드 구조를 이해하기 쉽습니다.", "JavaScript와 연동되고 JavaScript로 출력됩니다."],
+      "tradeoffs": ["타입 정보는 런타임에 남지 않으므로 외부 입력을 자동으로 검증하지 않습니다."],
+      "pricing": {
+        "billing_model": "TypeScript는 MIT 라이선스 오픈소스이며 별도 사용료가 없습니다. 빌드·호스팅 비용은 별도입니다.",
+        "details": null,
+        "official_source": "https://github.com/microsoft/TypeScript/blob/main/LICENSE.txt"
+      },
+      "official_site": "https://www.typescriptlang.org/",
+      "documentation_sources": ["https://www.typescriptlang.org/docs/", "https://www.typescriptlang.org/docs/handbook/2/everyday-types.html", "https://github.com/microsoft/TypeScript/blob/main/LICENSE.txt"],
+      "security_considerations": "타입 선언은 런타임 검증이 아니므로 API, 파일, 사용자 입력은 실제 데이터 검증을 추가합니다.",
+      "checked_at": "2026-12-14"
+    },
+    {
+      "id": "go",
+      "name": "Go",
+      "category": "언어",
+      "suitable_purpose": "네트워크 서버, API, 명령행 도구, 병렬 처리가 필요한 서비스 개발에 적합합니다.",
+      "supported_environment": "공식 컴파일러는 주요 데스크톱·서버 운영체제와 여러 CPU 아키텍처를 대상으로 합니다.",
+      "prerequisites": "기본 프로그래밍 문법을 알고 있으면 시작할 수 있습니다. 정적 타입과 명시적 오류 처리를 익혀야 합니다.",
+      "advantages": ["표준 라이브러리에 네트워크·동시성 기능이 포함됩니다.", "공식 보안 문서와 도구가 제공됩니다."],
+      "tradeoffs": null,
+      "pricing": {
+        "billing_model": "Go는 BSD 계열 오픈소스 라이선스로 제공되며 별도 사용료가 없습니다. 운영 인프라 비용은 별도입니다.",
+        "details": null,
+        "official_source": "https://go.dev/LICENSE"
+      },
+      "official_site": "https://go.dev/",
+      "documentation_sources": ["https://go.dev/doc/", "https://go.dev/doc/security/best-practices", "https://go.dev/LICENSE"],
+      "security_considerations": "공식 보안 권고와 업데이트를 따르고, 외부 입력·인증·전송 구간을 서비스 목적에 맞게 보호합니다.",
+      "checked_at": "2026-12-14",
+      "unverified_fields": ["tradeoffs"]
+    },
+    {
+      "id": "react",
+      "name": "React",
+      "category": "프론트엔드",
+      "suitable_purpose": "컴포넌트를 조합해 브라우저 사용자 인터페이스를 구축할 때 적합합니다.",
+      "supported_environment": "브라우저 DOM과 서버 렌더링 환경에서 사용할 수 있습니다.",
+      "prerequisites": "JavaScript 또는 TypeScript, HTML, CSS와 함수형 컴포넌트의 기초가 필요합니다.",
+      "advantages": ["화면을 재사용 가능한 컴포넌트로 나눌 수 있습니다.", "상태와 이벤트를 컴포넌트 단위로 관리합니다."],
+      "tradeoffs": ["React 자체는 라우팅과 데이터 가져오기 방식을 정하지 않아 앱 구조를 선택해야 합니다."],
+      "pricing": {
+        "billing_model": "React는 MIT 라이선스 오픈소스이며 별도 사용료가 없습니다. 호스팅·부가 서비스 비용은 별도입니다.",
+        "details": null,
+        "official_source": "https://github.com/react/react/blob/main/LICENSE"
+      },
+      "official_site": "https://react.dev/",
+      "documentation_sources": ["https://react.dev/learn", "https://react.dev/reference/rsc/use-server", "https://github.com/react/react/blob/main/LICENSE"],
+      "security_considerations": "Server Function의 인자는 모두 클라이언트 입력으로 취급하고, 입력을 검증하며 사용자 권한을 확인합니다.",
+      "checked_at": "2026-12-14"
+    },
+    {
+      "id": "vue",
+      "name": "Vue",
+      "category": "프론트엔드",
+      "suitable_purpose": "점진적으로 기존 웹 페이지에 UI를 추가하거나 단일 페이지 애플리케이션을 만들 때 적합합니다.",
+      "supported_environment": "브라우저 UI와 Node.js 기반 빌드 도구를 사용하는 웹 프로젝트에서 활용합니다.",
+      "prerequisites": "HTML, CSS, JavaScript의 기초가 필요합니다.",
+      "advantages": ["작은 기능부터 전체 애플리케이션까지 점진적으로 적용할 수 있습니다.", "공식 라우터와 상태 관리 도구를 제공합니다."],
+      "tradeoffs": null,
+      "pricing": {
+        "billing_model": "Vue는 MIT 라이선스 오픈소스이며 별도 사용료가 없습니다. 호스팅 비용은 별도입니다.",
+        "details": null,
+        "official_source": "https://github.com/vuejs/core/blob/main/LICENSE"
+      },
+      "official_site": "https://vuejs.org/",
+      "documentation_sources": ["https://vuejs.org/guide/introduction.html", "https://vuejs.org/guide/best-practices/security.html", "https://github.com/vuejs/core/blob/main/LICENSE"],
+      "security_considerations": "사용자가 제공한 템플릿이나 코드를 신뢰하지 말고, HTML을 직접 렌더링하는 기능에 검증되지 않은 값을 넣지 않습니다.",
+      "checked_at": "2026-12-14",
+      "unverified_fields": ["tradeoffs"]
+    },
+    {
+      "id": "svelte",
+      "name": "Svelte",
+      "category": "프론트엔드",
+      "suitable_purpose": "컴포넌트 기반 웹 UI를 작성하고 컴파일 방식으로 브라우저 코드를 생성할 때 적합합니다.",
+      "supported_environment": "브라우저 UI 및 SvelteKit 서버·정적 배포 환경에서 사용할 수 있습니다.",
+      "prerequisites": "HTML, CSS, JavaScript 기초가 필요합니다.",
+      "advantages": ["컴포넌트를 간결한 파일 형식으로 작성하고 빌드 단계에서 변환합니다.", "SvelteKit과 함께 라우팅과 서버 기능을 구성할 수 있습니다."],
+      "tradeoffs": null,
+      "pricing": {
+        "billing_model": "Svelte는 MIT 라이선스 오픈소스이며 별도 사용료가 없습니다. 배포 플랫폼 비용은 별도입니다.",
+        "details": null,
+        "official_source": "https://github.com/sveltejs/svelte/blob/main/LICENSE.md"
+      },
+      "official_site": "https://svelte.dev/",
+      "documentation_sources": ["https://svelte.dev/docs/svelte/overview", "https://svelte.dev/docs/svelte/@html", "https://github.com/sveltejs/svelte/blob/main/LICENSE.md"],
+      "security_considerations": "HTML 직접 삽입 문법은 신뢰할 수 없는 콘텐츠에 사용하지 않습니다.",
+      "checked_at": "2026-12-14"
+    },
+    {
+      "id": "nextjs",
+      "name": "Next.js",
+      "category": "프론트엔드",
+      "suitable_purpose": "React 기반 웹 앱에 라우팅, 서버 렌더링, 정적 생성, 서버 기능을 함께 구성할 때 적합합니다.",
+      "supported_environment": "Node.js 서버, 서버리스·엣지 런타임, 정적 호스팅 환경에서 배포할 수 있습니다.",
+      "prerequisites": "React, JavaScript 또는 TypeScript, 웹 요청과 서버·클라이언트 구분의 기초가 필요합니다.",
+      "advantages": ["앱 라우팅과 렌더링 선택지를 프레임워크 안에서 제공합니다.", "서버·클라이언트 기능을 한 프로젝트에서 구성할 수 있습니다."],
+      "tradeoffs": ["서버·클라이언트 경계와 렌더링 방식을 이해해야 하므로 단순 정적 페이지보다 구조가 복잡해질 수 있습니다."],
+      "pricing": {
+        "billing_model": "Next.js는 MIT 라이선스 오픈소스이며 별도 사용료가 없습니다. 배포 서비스 사용료는 별도입니다.",
+        "details": null,
+        "official_source": "https://github.com/vercel/next.js/blob/canary/license.md"
+      },
+      "official_site": "https://nextjs.org/",
+      "documentation_sources": ["https://nextjs.org/docs", "https://nextjs.org/docs/app/guides/environment-variables", "https://github.com/vercel/next.js/blob/canary/license.md"],
+      "security_considerations": "NEXT_PUBLIC 접두 환경 변수는 브라우저 번들에 포함될 수 있으므로 비밀 키를 넣지 않습니다.",
+      "checked_at": "2026-12-14"
+    },
+    {
+      "id": "fastapi",
+      "name": "FastAPI",
+      "category": "백엔드",
+      "suitable_purpose": "Python 타입 힌트로 REST API를 만들고 입력 검증 및 API 문서를 자동화할 때 적합합니다.",
+      "supported_environment": "Python ASGI 서버 환경과 주요 운영체제에서 실행할 수 있습니다.",
+      "prerequisites": "Python, 함수, 타입 힌트, HTTP 요청·응답의 기초가 필요합니다.",
+      "advantages": ["타입 힌트로 요청 데이터를 검증하고 OpenAPI 문서를 생성합니다.", "비동기 처리와 편집기 자동완성 지원을 제공합니다."],
+      "tradeoffs": ["데이터베이스, 인증, 운영 서버는 프로젝트 요구에 맞게 함께 구성해야 합니다."],
+      "pricing": {
+        "billing_model": "FastAPI는 MIT 라이선스 오픈소스이며 별도 사용료가 없습니다. 서버·호스팅 비용은 별도입니다.",
+        "details": null,
+        "official_source": "https://github.com/fastapi/fastapi/blob/master/LICENSE"
+      },
+      "official_site": "https://fastapi.tiangolo.com/",
+      "documentation_sources": ["https://fastapi.tiangolo.com/tutorial/", "https://fastapi.tiangolo.com/tutorial/security/", "https://github.com/fastapi/fastapi/blob/master/LICENSE"],
+      "security_considerations": "입력 검증만으로 인증·권한이 완성되는 것은 아니므로 필요한 인증 방식과 HTTPS를 별도로 설정합니다.",
+      "checked_at": "2026-12-14"
+    },
+    {
+      "id": "django",
+      "name": "Django",
+      "category": "백엔드",
+      "suitable_purpose": "인증, 데이터 모델, 관리자 화면 등 웹 앱의 공통 기능을 갖춘 Python 서비스를 만들 때 적합합니다.",
+      "supported_environment": "Python을 지원하는 개발·서버 환경에서 실행할 수 있습니다.",
+      "prerequisites": "Python, HTTP, 데이터베이스와 기본적인 웹 앱 구조에 익숙해야 합니다.",
+      "advantages": ["ORM, 관리자 사이트, 인증 등 통합 기능을 제공합니다.", "보안·배포 체크리스트가 공식 문서에 있습니다."],
+      "tradeoffs": ["통합된 구성과 규칙을 따르므로 작은 API만 필요한 프로젝트에는 상대적으로 무거울 수 있습니다."],
+      "pricing": {
+        "billing_model": "Django는 BSD 계열 오픈소스 라이선스이며 별도 사용료가 없습니다. 운영 인프라 비용은 별도입니다.",
+        "details": null,
+        "official_source": "https://github.com/django/django/blob/main/LICENSE"
+      },
+      "official_site": "https://www.djangoproject.com/",
+      "documentation_sources": ["https://docs.djangoproject.com/en/stable/intro/overview/", "https://docs.djangoproject.com/en/stable/topics/security/", "https://github.com/django/django/blob/main/LICENSE"],
+      "security_considerations": "배포 전 HTTPS, 비밀 설정, 호스트 검증과 Django의 배포 보안 체크리스트를 확인합니다.",
+      "checked_at": "2026-12-14"
+    },
+    {
+      "id": "express",
+      "name": "Express",
+      "category": "백엔드",
+      "suitable_purpose": "Node.js에서 HTTP API와 웹 서버를 간단한 라우팅·미들웨어 조합으로 만들 때 적합합니다.",
+      "supported_environment": "Node.js가 설치된 주요 운영체제 및 컨테이너 환경에서 실행합니다.",
+      "prerequisites": "JavaScript, Node.js, HTTP 메서드와 미들웨어의 기초가 필요합니다.",
+      "advantages": ["작은 미들웨어 기반 구조로 기존 Node.js 생태계와 조합하기 쉽습니다.", "라우팅과 요청 처리 흐름을 직접 제어할 수 있습니다."],
+      "tradeoffs": ["최소 구성 프레임워크라 입력 검증, 인증, 로깅, 보안 미들웨어를 직접 선택해야 합니다."],
+      "pricing": {
+        "billing_model": "Express는 MIT 라이선스 오픈소스이며 별도 사용료가 없습니다. 서버·호스팅 비용은 별도입니다.",
+        "details": null,
+        "official_source": "https://github.com/expressjs/express/blob/master/LICENSE"
+      },
+      "official_site": "https://expressjs.com/",
+      "documentation_sources": ["https://expressjs.com/en/guide/routing/", "https://expressjs.com/en/advanced/best-practice-security/", "https://github.com/expressjs/express/blob/master/LICENSE"],
+      "security_considerations": "TLS, 보안 헤더, 입력 검증, 의존성 업데이트 등 공식 운영 보안 권고를 적용합니다.",
+      "checked_at": "2026-12-14"
+    },
+    {
+      "id": "spring-boot",
+      "name": "Spring Boot",
+      "category": "백엔드",
+      "suitable_purpose": "Java 기반 REST API와 서버 애플리케이션을 빠르게 구성하고 운영할 때 적합합니다.",
+      "supported_environment": "호환 Java 런타임을 사용하는 Windows, macOS, Linux 서버와 컨테이너에서 실행합니다.",
+      "prerequisites": "Java, 객체지향 프로그래밍, HTTP와 의존성 관리의 기초가 필요합니다.",
+      "advantages": ["자동 구성과 starter 의존성으로 서버 구성을 단순화합니다.", "Spring Security로 인증·권한·웹 공격 방어를 통합할 수 있습니다."],
+      "tradeoffs": ["Java와 Spring 생태계의 개념 및 설정 규칙을 익혀야 합니다."],
+      "pricing": {
+        "billing_model": "Spring Boot는 Apache License 2.0 오픈소스이며 별도 사용료가 없습니다. 호스팅 비용은 별도입니다.",
+        "details": null,
+        "official_source": "https://github.com/spring-projects/spring-boot/blob/main/LICENSE.txt"
+      },
+      "official_site": "https://spring.io/projects/spring-boot",
+      "documentation_sources": ["https://docs.spring.io/spring-boot/reference/index.html", "https://docs.spring.io/spring-security/reference/index.html", "https://github.com/spring-projects/spring-boot/blob/main/LICENSE.txt"],
+      "security_considerations": "Spring Security 설정을 적용하고 인증·인가 정책을 기본 허용이 아닌 필요한 권한만 허용하도록 구성합니다.",
+      "checked_at": "2026-12-14"
+    },
+    {
+      "id": "postgresql",
+      "name": "PostgreSQL",
+      "category": "DB",
+      "suitable_purpose": "관계형 데이터, 복잡한 조회, 트랜잭션과 여러 동시 사용자가 있는 서비스에 적합합니다.",
+      "supported_environment": "자체 운영 서버, 컨테이너, 클라우드 관리형 데이터베이스에서 사용할 수 있습니다.",
+      "prerequisites": "SQL, 테이블 관계, 인덱스, 트랜잭션과 데이터베이스 계정 개념이 필요합니다.",
+      "advantages": ["관계형 SQL, 트랜잭션, 인덱스, 복제·백업 도구를 제공합니다.", "공식 라이선스가 사용료 없이 사용·수정·배포를 허용합니다."],
+      "tradeoffs": ["서버 운영 시 인증, 백업, 업데이트, 용량과 성능을 관리해야 합니다."],
+      "pricing": {
+        "billing_model": "PostgreSQL 자체는 사용료 없는 오픈소스 라이선스입니다. 관리형 DB는 제공자별 사용량·인스턴스 요금이 별도이며 금액은 null입니다.",
+        "details": null,
+        "official_source": "https://www.postgresql.org/about/licence/"
+      },
+      "official_site": "https://www.postgresql.org/",
+      "documentation_sources": ["https://www.postgresql.org/docs/current/", "https://www.postgresql.org/docs/current/client-authentication.html", "https://www.postgresql.org/about/licence/"],
+      "security_considerations": "pg_hba.conf와 역할 권한을 필요한 범위로 설정하고, 공개 네트워크에서는 TLS 및 강한 인증을 사용합니다.",
+      "checked_at": "2026-12-14"
+    },
+    {
+      "id": "sqlite",
+      "name": "SQLite",
+      "category": "DB",
+      "suitable_purpose": "설치가 간단한 로컬 앱, 모바일 앱, 테스트, 단일 서버의 소규모 데이터 저장에 적합합니다.",
+      "supported_environment": "앱 안에 포함되는 임베디드 라이브러리로 데스크톱, 모바일, 웹 조합에서 사용할 수 있습니다.",
+      "prerequisites": "기본 SQL과 파일 경로·파일 권한의 개념이 필요합니다.",
+      "advantages": ["별도 데이터베이스 서버 없이 파일 하나로 시작할 수 있습니다.", "코드와 문서가 퍼블릭 도메인으로 공개되어 상업적 사용도 허용됩니다."],
+      "tradeoffs": ["동시 쓰기 부하가 높거나 여러 서버가 공유하는 데이터 저장소에는 클라이언트·서버 DB가 더 적합할 수 있습니다."],
+      "pricing": {
+        "billing_model": "SQLite 코드와 문서는 퍼블릭 도메인이며 라이선스 비용이 없습니다. 지원 서비스는 별도일 수 있습니다.",
+        "details": null,
+        "official_source": "https://sqlite.org/copyright.html"
+      },
+      "official_site": "https://sqlite.org/",
+      "documentation_sources": ["https://sqlite.org/docs.html", "https://sqlite.org/whentouse.html", "https://sqlite.org/copyright.html"],
+      "security_considerations": "데이터베이스 파일 접근은 운영체제 파일 권한에 좌우되므로 파일을 웹 공개 경로에 두지 말고 백업 파일도 보호합니다.",
+      "checked_at": "2026-12-14"
+    },
+    {
+      "id": "mongodb",
+      "name": "MongoDB",
+      "category": "DB",
+      "suitable_purpose": "문서 형태의 데이터와 유연한 스키마가 필요한 앱, 검색·집계·시계열 기능에 적합합니다.",
+      "supported_environment": "자체 운영 서버와 MongoDB Atlas 관리형 클라우드에서 사용할 수 있습니다.",
+      "prerequisites": "JSON 유사 문서, 컬렉션, 인덱스, 데이터 모델링과 권한 개념이 필요합니다.",
+      "advantages": ["문서 구조가 애플리케이션 객체와 비슷하고 스키마를 점진적으로 바꾸기 쉽습니다.", "트랜잭션, 복제, 샤딩과 여러 검색 기능을 제공합니다."],
+      "tradeoffs": ["스키마 유연성은 입력 검증과 문서 구조 관리를 애플리케이션에서 더 신경 써야 합니다.", "Community Server의 SSPL 조건은 서비스를 제공하는 방식에 따라 검토가 필요합니다."],
+      "pricing": {
+        "billing_model": "Atlas 관리형 서비스는 사용량·클러스터 기준 과금입니다. 자체 운영 Community Server의 상업적 이용 조건은 SSPL을 확인해야 하며 구체 금액은 null입니다.",
+        "details": null,
+        "official_source": "https://www.mongodb.com/legal/licensing/server-side-public-license"
+      },
+      "official_site": "https://www.mongodb.com/",
+      "documentation_sources": ["https://www.mongodb.com/docs/manual/", "https://www.mongodb.com/docs/manual/security/", "https://www.mongodb.com/legal/licensing/server-side-public-license"],
+      "security_considerations": "인증과 역할 기반 접근 제어를 활성화하고, TLS 및 네트워크 접근 제한을 설정합니다.",
+      "checked_at": "2026-12-14",
+      "unverified_fields": ["pricing.details"]
+    },
+    {
+      "id": "redis",
+      "name": "Redis",
+      "category": "DB",
+      "suitable_purpose": "캐시, 세션, 큐, 스트림, 실시간 키·값 조회와 벡터 검색을 위한 저장소로 적합합니다.",
+      "supported_environment": "자체 운영 서버·컨테이너와 Redis Cloud 등 관리형 서비스에서 사용할 수 있습니다.",
+      "prerequisites": "키·값 자료구조, 만료 시간, 캐시 무효화, 네트워크 서비스 보안의 기초가 필요합니다.",
+      "advantages": ["자료구조와 스트림을 제공해 캐시부터 이벤트 처리까지 활용할 수 있습니다.", "저장 및 복제 설정을 통해 메모리 데이터의 지속성을 구성할 수 있습니다."],
+      "tradeoffs": ["메모리 용량, 만료·축출 정책을 설계해야 하고, 최신 라이선스의 상업적 이용 조건을 확인해야 합니다."],
+      "pricing": {
+        "billing_model": null,
+        "details": null,
+        "official_source": null
+      },
+      "official_site": "https://redis.io/",
+      "documentation_sources": ["https://redis.io/docs/latest/", "https://redis.io/docs/latest/operate/oss_and_stack/management/security/", "https://redis.io/legal/licenses/"],
+      "security_considerations": "인터넷에 인증 없이 노출하지 말고, ACL·TLS·방화벽과 위험 명령 제한을 설정합니다.",
+      "checked_at": "2026-12-14",
+      "unverified_fields": ["pricing"]
+    },
+    {
+      "id": "supabase",
+      "name": "Supabase",
+      "category": "백엔드 서비스",
+      "suitable_purpose": "PostgreSQL, 인증, 파일 저장, 실시간 데이터와 Edge Functions를 묶어 앱 백엔드를 구성할 때 적합합니다.",
+      "supported_environment": "호스팅형 서비스와 자체 호스팅이 있으며 JavaScript, Flutter, Swift, Python 등 공식 SDK를 지원합니다.",
+      "prerequisites": "SQL, 데이터 권한 정책, API 키와 환경 변수의 기초가 필요합니다.",
+      "advantages": ["관계형 DB와 인증·저장소·실시간 기능을 한 프로젝트에서 연결합니다.", "공식 SDK와 프레임워크 빠른 시작을 제공합니다."],
+      "tradeoffs": ["무료 프로젝트는 비활성 기간 후 일시 중지될 수 있고, 저장·전송량과 사용자 규모에 따라 요금이 늘어날 수 있습니다."],
+      "pricing": {
+        "billing_model": "Free $0/월, Pro $25/월부터, 상위 요금제와 초과 사용량 과금이 있습니다.",
+        "details": "가격 페이지 확인 기준 USD. 무료 플랜에는 프로젝트 수·사용량 한도가 있으며 세금·지역별 표시 차이는 별도 확인이 필요합니다.",
+        "official_source": "https://supabase.com/pricing"
+      },
+      "official_site": "https://supabase.com/",
+      "documentation_sources": ["https://supabase.com/docs", "https://supabase.com/docs/guides/database/postgres/row-level-security", "https://supabase.com/pricing"],
+      "security_considerations": "공개 테이블에 Row Level Security 정책을 설정하고 service_role 키를 클라이언트 코드에 넣지 않습니다.",
+      "checked_at": "2026-12-14"
+    },
+    {
+      "id": "firebase",
+      "name": "Firebase",
+      "category": "백엔드 서비스",
+      "suitable_purpose": "모바일·웹 앱에 인증, 실시간·문서형 데이터베이스, 저장소, 서버리스 기능을 빠르게 연결할 때 적합합니다.",
+      "supported_environment": "iOS, Android, 웹, Flutter 및 일부 Unity·C++ 클라이언트와 Google Cloud 백엔드에서 사용할 수 있습니다.",
+      "prerequisites": "앱 플랫폼 SDK, 인증 흐름, 데이터 규칙과 사용량 기반 과금의 기초가 필요합니다.",
+      "advantages": ["관리형 백엔드 제품과 여러 플랫폼용 SDK를 제공합니다.", "Spark 무료 요금제와 Blaze 사용량 기반 요금제를 선택할 수 있습니다."],
+      "tradeoffs": ["비용과 한도는 사용하는 Firebase 제품과 지역·요청량에 따라 달라집니다.", "Google 생태계의 데이터·API 구성에 맞춰야 합니다."],
+      "pricing": {
+        "billing_model": "Spark는 무료 사용 한도, Blaze는 사용량 기반 종량제입니다.",
+        "details": "제품별 무료 한도와 초과 요금이 다르므로 가격 계산기에서 서비스별 확인이 필요합니다.",
+        "official_source": "https://firebase.google.com/pricing"
+      },
+      "official_site": "https://firebase.google.com/",
+      "documentation_sources": ["https://firebase.google.com/docs", "https://firebase.google.com/docs/rules", "https://firebase.google.com/docs/app-check", "https://firebase.google.com/pricing"],
+      "security_considerations": "Firestore·Realtime Database·Storage 규칙은 기본 거부 후 필요한 권한만 허용하고 App Check 적용 여부를 검토합니다.",
+      "checked_at": "2026-12-14"
+    },
+    {
+      "id": "appwrite",
+      "name": "Appwrite",
+      "category": "백엔드 서비스",
+      "suitable_purpose": "인증, 데이터베이스, 파일 저장과 함수 실행을 앱에 연결하는 통합 백엔드로 적합합니다.",
+      "supported_environment": "Appwrite Cloud 또는 자체 호스팅 서버를 사용할 수 있으며 웹·모바일 SDK를 제공합니다.",
+      "prerequisites": "클라이언트·서버 구분, 인증 세션, 리소스별 권한의 기초가 필요합니다.",
+      "advantages": ["인증·데이터·저장소·함수 서비스를 한 플랫폼에서 제공합니다.", "권한을 테이블·행·파일 단위로 설정할 수 있습니다."],
+      "tradeoffs": ["자체 호스팅 시 서버 업데이트·백업·네트워크 보안을 직접 운영해야 합니다.", "관리형 가격은 데이터베이스 종류와 컴퓨팅·사용량에 따라 달라집니다."],
+      "pricing": {
+        "billing_model": "공식 가격 페이지는 무료 시작 구간과 종량제 서버리스, DB당 월 $10부터인 전용 컴퓨팅을 안내합니다. 추가 사용량·기능 요금이 적용될 수 있습니다.",
+        "details": "확인 기준 USD이며 선택한 서비스와 지역에 따른 최종 비용은 가격 계산에서 확인해야 합니다.",
+        "official_source": "https://appwrite.io/pricing"
+      },
+      "official_site": "https://appwrite.io/",
+      "documentation_sources": ["https://appwrite.io/docs/products/auth/accounts", "https://appwrite.io/docs/advanced/security", "https://appwrite.io/pricing"],
+      "security_considerations": "서버 API 키를 클라이언트에 노출하지 않습니다. 서버 SDK에서 API 키를 사용하면 일부 리소스 권한 검사가 무시될 수 있습니다.",
+      "checked_at": "2026-12-14"
+    },
+    {
+      "id": "github-copilot",
+      "name": "GitHub Copilot",
+      "category": "AI 코딩 도구",
+      "suitable_purpose": "코드 자동 완성, 대화형 코드 작성, 에이전트 작업과 코드 리뷰 보조에 적합합니다.",
+      "supported_environment": "GitHub, VS Code, Visual Studio, Xcode, JetBrains IDE, Neovim, Eclipse 등에서 사용할 수 있습니다.",
+      "prerequisites": "지원 편집기 또는 GitHub 계정, 기본적인 코드 검토와 버전 관리 지식이 필요합니다.",
+      "advantages": ["여러 IDE와 GitHub 워크플로에 통합됩니다.", "무료 플랜과 개인·팀용 유료 구독을 제공합니다."],
+      "tradeoffs": ["사용량과 모델 이용 한도가 요금제별로 다르고 추가 AI 크레딧 비용이 생길 수 있습니다.", "생성 코드가 항상 정확하거나 안전한 것은 아닙니다."],
+      "pricing": {
+        "billing_model": "Free $0, Pro $10/사용자/월, Pro+ $39/사용자/월, Max $100/사용자/월. 각 요금제의 포함 크레딧 초과 시 추가 사용량 과금이 가능합니다.",
+        "details": "확인 기준 USD이며 요금제·포함 사용량은 변경될 수 있습니다.",
+        "official_source": "https://github.com/features/copilot/plans"
+      },
+      "official_site": "https://github.com/features/copilot",
+      "documentation_sources": ["https://docs.github.com/en/copilot", "https://github.com/features/copilot/plans", "https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement"],
+      "security_considerations": "제안 코드를 직접 검토·테스트하고, 회사 코드·비밀정보의 처리와 보존 설정을 조직 정책에 맞춥니다.",
+      "checked_at": "2026-12-14"
+    },
+    {
+      "id": "claude-code",
+      "name": "Claude Code",
+      "category": "AI 코딩 도구",
+      "suitable_purpose": "저장소를 읽고 터미널 명령, 코드 편집, 테스트와 검토를 수행하는 에이전트형 개발에 적합합니다.",
+      "supported_environment": "터미널, VS Code·JetBrains 통합과 Claude 데스크톱에서 사용할 수 있습니다. 세부 운영체제 지원은 설치 문서를 확인합니다.",
+      "prerequisites": "명령행, Git, 코드 변경사항 검토와 권한 확인에 익숙해야 합니다.",
+      "advantages": ["코드베이스를 탐색하고 여러 파일에 걸친 작업을 수행할 수 있습니다.", "권한, 샌드박스와 데이터 사용 설정을 제공하는 보안 문서가 있습니다."],
+      "tradeoffs": ["명령 실행과 파일 변경을 수행하므로 작업 승인·diff 검토가 필요합니다.", "사용량은 Claude 구독 한도 또는 별도 API 종량제에 따릅니다."],
+      "pricing": {
+        "billing_model": "Claude Code는 유료 Claude 구독에 포함됩니다. Pro는 월간 결제 $20 또는 연간 결제 시 월 환산 $17(연 $200 선결제)이며, API 종량제도 가능합니다.",
+        "details": "구독 사용량은 Claude Code와 Claude 앱 간 공유됩니다. 확인 기준 USD.",
+        "official_source": "https://claude.com/pricing"
+      },
+      "official_site": "https://code.claude.com/",
+      "documentation_sources": ["https://code.claude.com/docs/en/overview", "https://code.claude.com/docs/en/security", "https://claude.com/pricing"],
+      "security_considerations": "최소 권한을 사용하고 Bash 샌드박싱·승인 모드를 검토하며, 저장소의 프롬프트 인젝션과 민감 데이터 입력을 경계합니다.",
+      "checked_at": "2026-12-14"
+    },
+    {
+      "id": "openai-codex",
+      "name": "OpenAI Codex",
+      "category": "AI 코딩 도구",
+      "suitable_purpose": "클라우드 에이전트에게 기능 개발, 버그 수정, 리팩터링과 코드 리뷰를 맡길 때 적합합니다.",
+      "supported_environment": "ChatGPT 플랜에 포함된 Codex 앱·웹 및 저장소 연동 환경에서 사용합니다. 제공 기능은 플랜별로 다릅니다.",
+      "prerequisites": "Git 저장소와 요구사항을 명확히 작성하고 결과 diff·테스트를 검토할 수 있어야 합니다.",
+      "advantages": ["저장소 작업과 병렬 에이전트 워크플로를 지원합니다.", "격리 환경과 권한 설정을 통해 에이전트 실행 범위를 제어할 수 있습니다."],
+      "tradeoffs": ["사용량과 기능은 ChatGPT 플랜에 따라 달라지고, 클라우드 작업은 코드 저장소 연결과 결과 검토가 필요합니다."],
+      "pricing": {
+        "billing_model": "ChatGPT 유료 플랜에 포함되며 플랜별 사용량 한도가 있습니다. 조직 요금은 좌석·계약 조건에 따라 달라집니다.",
+        "details": null,
+        "official_source": "https://openai.com/codex/"
+      },
+      "official_site": "https://openai.com/codex/",
+      "documentation_sources": ["https://openai.com/codex/", "https://openai.com/index/inside-the-codex-sandbox/"],
+      "security_considerations": "샌드박스 범위·네트워크 권한·저장소 권한을 확인하고, 병합 전 변경 diff와 실행 결과를 검토합니다.",
+      "checked_at": "2026-12-14",
+      "unverified_fields": ["supported_environment.details", "pricing.details"]
+    },
+    {
+      "id": "google-antigravity",
+      "name": "Google Antigravity",
+      "category": "AI 코딩 도구",
+      "suitable_purpose": "다중 에이전트가 코드 계획·수정·브라우저 확인을 수행하는 AI 중심 개발 환경에 적합합니다.",
+      "supported_environment": "공식 앱은 macOS 13 이상, Windows 10 이상, Linux에서 제공되며 CLI·IDE 확장과 SDK도 있습니다.",
+      "prerequisites": "Google 계정 또는 Google Cloud 프로젝트와 코드 변경·에이전트 권한 검토 능력이 필요합니다.",
+      "advantages": ["앱, CLI, IDE 확장, SDK를 제공하고 백그라운드 에이전트와 브라우저 작업을 지원합니다.", "개인용 무료 구간이 있습니다."],
+      "tradeoffs": ["무료 사용량은 주간 한도가 있고 유료 구독·클라우드 종량제는 모델과 사용량에 따라 비용이 달라집니다."],
+      "pricing": {
+        "billing_model": "개인용 무료 $0/월 구간, Google AI Pro·Ultra 구독, Google Cloud 종량제 및 조직용 좌석 요금이 있습니다.",
+        "details": null,
+        "official_source": "https://antigravity.google/pricing/"
+      },
+      "official_site": "https://antigravity.google/",
+      "documentation_sources": ["https://antigravity.google/download/", "https://antigravity.google/docs/install/", "https://antigravity.google/pricing/"],
+      "security_considerations": "에이전트가 파일·터미널·브라우저에서 실행할 수 있는 작업과 로그인된 계정의 권한을 제한하고, API 키는 안전한 비밀 저장소에 둡니다.",
+      "checked_at": "2026-12-14",
+      "unverified_fields": ["pricing.details"]
+    },
+    {
+      "id": "vscode",
+      "name": "Visual Studio Code",
+      "category": "개발 환경",
+      "suitable_purpose": "확장 기능과 통합 터미널을 이용해 여러 언어와 프레임워크를 개발할 때 적합합니다.",
+      "supported_environment": "Windows, macOS, Linux 데스크톱과 브라우저 기반 VS Code 환경에서 사용할 수 있습니다.",
+      "prerequisites": "운영체제와 프로젝트 언어별 런타임·Git을 설치하면 시작할 수 있습니다.",
+      "advantages": ["언어 확장, 디버거, 터미널과 Git 기능을 한 편집기에서 사용할 수 있습니다.", "무료로 내려받아 사용할 수 있습니다."],
+      "tradeoffs": ["기능을 추가하는 확장마다 품질·권한·데이터 수집 특성이 다릅니다."],
+      "pricing": {
+        "billing_model": "Visual Studio Code는 무료입니다. 일부 확장·AI 서비스는 별도 요금제를 가질 수 있습니다.",
+        "details": null,
+        "official_source": "https://code.visualstudio.com/docs"
+      },
+      "official_site": "https://code.visualstudio.com/",
+      "documentation_sources": ["https://code.visualstudio.com/docs", "https://code.visualstudio.com/docs/editing/workspaces/workspace-trust", "https://code.visualstudio.com/License"],
+      "security_considerations": "낯선 저장소는 Restricted Mode에서 검토하고, 신뢰하는 제작자의 확장만 설치합니다.",
+      "checked_at": "2026-12-14"
+    },
+    {
+      "id": "docker-desktop",
+      "name": "Docker Desktop",
+      "category": "개발 환경",
+      "suitable_purpose": "개발 환경과 서비스를 컨테이너로 격리해 로컬에서 같은 구성으로 실행하고 테스트할 때 적합합니다.",
+      "supported_environment": "Docker Desktop은 macOS, Windows, Linux에서 제공됩니다. 컨테이너 이미지는 지원 아키텍처별로 실행합니다.",
+      "prerequisites": "명령행, 이미지·컨테이너·포트·볼륨의 기초가 필요합니다.",
+      "advantages": ["컨테이너와 Compose로 개발 환경을 반복 가능하게 구성할 수 있습니다.", "개인·교육·소규모 기업은 조건에 따라 무료 Personal을 사용할 수 있습니다."],
+      "tradeoffs": ["대기업·정부·일부 상업적 사용에는 유료 구독이 필요하며, 가상화 자원을 사용합니다."],
+      "pricing": {
+        "billing_model": "Personal $0, Pro 연간 $9/월 또는 월간 $11/월, Team 연간 $15/사용자/월 또는 월간 $16, Business 연간 $24/사용자/월.",
+        "details": "무료 사용은 개인·교육·비상업 오픈소스 및 직원 250명 미만이면서 연매출 1천만 달러 미만인 기업 등의 조건을 따릅니다. 확인 기준 USD.",
+        "official_source": "https://www.docker.com/pricing/"
+      },
+      "official_site": "https://www.docker.com/products/docker-desktop/",
+      "documentation_sources": ["https://docs.docker.com/desktop/", "https://docs.docker.com/subscription-billing/desktop-license", "https://www.docker.com/pricing/"],
+      "security_considerations": "이미지 출처를 확인하고 컨테이너에 필요한 권한만 주며, 호스트 디렉터리와 Docker 소켓을 무분별하게 공유하지 않습니다.",
+      "checked_at": "2026-12-14"
+    },
+    {
+      "id": "jupyterlab",
+      "name": "JupyterLab",
+      "category": "개발 환경",
+      "suitable_purpose": "코드·설명·데이터·시각화를 노트북으로 함께 작성해 탐색, 실험과 교육을 할 때 적합합니다.",
+      "supported_environment": "브라우저에서 로컬 또는 원격 Jupyter Server에 접속합니다. Python 외 커널도 연결할 수 있습니다.",
+      "prerequisites": "Python과 노트북 셀, 데이터 파일 및 커널 개념의 기초가 필요합니다.",
+      "advantages": ["코드 실행 결과와 설명·차트를 하나의 공유 문서에 담을 수 있습니다.", "원격 서버와 다양한 커널을 사용할 수 있습니다."],
+      "tradeoffs": ["셀 실행 순서가 바뀌면 결과가 달라질 수 있어 재현 가능한 실행 순서를 관리해야 합니다."],
+      "pricing": {
+        "billing_model": "JupyterLab은 무료 오픈소스 소프트웨어입니다. 원격 서버·클라우드 컴퓨팅 비용은 별도입니다.",
+        "details": null,
+        "official_source": "https://jupyterlab.readthedocs.io/en/stable/"
+      },
+      "official_site": "https://jupyter.org/",
+      "documentation_sources": ["https://jupyterlab.readthedocs.io/en/stable/", "https://jupyter-server.readthedocs.io/en/stable/operators/security.html"],
+      "security_considerations": "Jupyter 서버는 임의 코드를 실행할 수 있으므로 인증 토큰을 유지하고 공개 네트워크에 무방비로 노출하지 않습니다.",
+      "checked_at": "2026-12-14"
+    },
+    {
+      "id": "vercel",
+      "name": "Vercel",
+      "category": "배포 서비스",
+      "suitable_purpose": "프런트엔드·Next.js 앱을 Git 연동, 미리보기 배포와 CDN으로 빠르게 배포할 때 적합합니다.",
+      "supported_environment": "정적 웹, Next.js 및 지원되는 프런트엔드 프레임워크와 서버·엣지 함수 배포를 지원합니다.",
+      "prerequisites": "Git 저장소, 프런트엔드 빌드 명령, 환경 변수와 배포 환경의 기초가 필요합니다.",
+      "advantages": ["Git 푸시마다 자동 빌드·배포와 브랜치 미리보기를 제공합니다.", "글로벌 CDN과 배포 보호 기능을 포함합니다."],
+      "tradeoffs": ["Hobby와 Pro는 사용량·상업 이용 조건이 다르고 초과 리소스는 추가 과금될 수 있습니다."],
+      "pricing": {
+        "billing_model": "Hobby $0/월, Pro $20/월 및 포함 사용 크레딧, Enterprise 맞춤 요금.",
+        "details": "추가 사용량과 플랜 자격 조건은 가격 페이지에서 확인해야 합니다. 확인 기준 USD.",
+        "official_source": "https://vercel.com/pricing"
+      },
+      "official_site": "https://vercel.com/",
+      "documentation_sources": ["https://vercel.com/docs", "https://vercel.com/docs/environment-variables", "https://vercel.com/pricing"],
+      "security_considerations": "민감한 환경 변수는 공개 프런트엔드 접두 변수와 분리하고, 배포 보호·권한·로그 설정을 확인합니다.",
+      "checked_at": "2026-12-14"
+    },
+    {
+      "id": "netlify",
+      "name": "Netlify",
+      "category": "배포 서비스",
+      "suitable_purpose": "정적 사이트와 프런트엔드 앱을 빌드·CDN 배포하고 Functions·Edge Functions를 연결할 때 적합합니다.",
+      "supported_environment": "정적 웹 및 공식 프레임워크 어댑터를 지원하며 Functions와 Edge Functions를 제공합니다.",
+      "prerequisites": "Git, 프런트엔드 빌드 도구, 환경 변수와 도메인 개념이 필요합니다.",
+      "advantages": ["Git 기반 지속 배포와 브랜치 미리보기를 제공합니다.", "배포·컴퓨팅·요청량을 통합 사용 크레딧으로 관리합니다."],
+      "tradeoffs": ["무료 포함량 이후 사용 크레딧을 충전하거나 상위 플랜을 선택해야 할 수 있습니다."],
+      "pricing": {
+        "billing_model": "Free $0, Personal $9/월, Pro $20/월부터, Enterprise 맞춤 가격. 사용량 크레딧을 초과하면 추가 구매가 적용될 수 있습니다.",
+        "details": "가격 페이지 확인 기준 USD.",
+        "official_source": "https://www.netlify.com/pricing/"
+      },
+      "official_site": "https://www.netlify.com/",
+      "documentation_sources": ["https://docs.netlify.com/", "https://docs.netlify.com/build/environment-variables/overview/", "https://www.netlify.com/pricing/"],
+      "security_considerations": "비밀 환경 변수는 빌드 로그와 공개 클라이언트 번들에 포함되지 않게 범위를 지정합니다.",
+      "checked_at": "2026-12-14"
+    },
+    {
+      "id": "render",
+      "name": "Render",
+      "category": "배포 서비스",
+      "suitable_purpose": "웹 서비스, 백그라운드 작업자, 정적 사이트, PostgreSQL과 Redis 호환 저장소를 한곳에서 운영할 때 적합합니다.",
+      "supported_environment": "Node.js, Python, Go 등 런타임과 Docker 컨테이너를 지원합니다.",
+      "prerequisites": "Git 저장소, 빌드·시작 명령, 환경 변수, 서버 로그와 데이터베이스 연결의 기초가 필요합니다.",
+      "advantages": ["코드 저장소를 연결해 배포하고 앱·DB·작업자를 통합 관리할 수 있습니다.", "일부 서비스는 무료 구간으로 시험할 수 있습니다."],
+      "tradeoffs": ["무료 웹 서비스는 유휴 시 중지되고 무료 인스턴스는 운영 서비스 용도로 권장되지 않습니다.", "워크스페이스 구독과 컴퓨팅·저장 사용량이 각각 과금될 수 있습니다."],
+      "pricing": {
+        "billing_model": "Hobby $0/월 + 컴퓨팅 사용료, Pro $25/월 + 컴퓨팅 사용료, 상위 플랜 $499/월부터 또는 맞춤 요금.",
+        "details": "일부 Free 인스턴스는 제한이 있으며 컴퓨팅은 서비스별 사용 시간에 따라 과금됩니다. 확인 기준 USD.",
+        "official_source": "https://render.com/pricing"
+      },
+      "official_site": "https://render.com/",
+      "documentation_sources": ["https://render.com/docs", "https://render.com/docs/configure-environment-variables", "https://render.com/docs/free", "https://render.com/pricing"],
+      "security_considerations": "비밀값을 소스에 저장하지 말고 서비스 환경 변수·Secret Files를 사용하며 서비스 네트워크 접근을 제한합니다.",
+      "checked_at": "2026-12-14"
+    },
+    {
+      "id": "railway",
+      "name": "Railway",
+      "category": "배포 서비스",
+      "suitable_purpose": "저장소·컨테이너·데이터베이스 기반 앱을 빠르게 클라우드에 배포하고 사용량 기반으로 운영할 때 적합합니다.",
+      "supported_environment": "웹 앱, 백엔드, 컨테이너, PostgreSQL·Redis·MySQL·MongoDB 등 서비스를 프로젝트에 구성합니다.",
+      "prerequisites": "Git 또는 컨테이너, 환경 변수, 서비스 연결과 사용량 계산의 기초가 필요합니다.",
+      "advantages": ["앱과 데이터베이스를 프로젝트 안에서 함께 만들고 CLI로 배포할 수 있습니다.", "컴퓨팅은 사용한 리소스와 시간에 따라 과금됩니다."],
+      "tradeoffs": ["무료·유료 플랜에는 월별 크레딧과 서비스별 리소스 한도가 있으며 사용량을 모니터링해야 합니다."],
+      "pricing": {
+        "billing_model": "Free $0/월 및 월 $5 사용 크레딧, Hobby 최소 사용료 $5/월, Pro 최소 사용료 $20/월. 포함 크레딧 초과분은 CPU·메모리·스토리지·전송량 기준 종량제입니다.",
+        "details": "Enterprise는 맞춤 가격입니다. 확인 기준 USD.",
+        "official_source": "https://railway.com/pricing"
+      },
+      "official_site": "https://railway.com/",
+      "documentation_sources": ["https://docs.railway.com/", "https://docs.railway.com/variables", "https://railway.com/pricing"],
+      "security_considerations": "환경 변수는 서비스 범위로 관리하고, 공개 네트워크 서비스·데이터베이스 포트와 멤버 권한을 필요한 범위로 제한합니다.",
+      "checked_at": "2026-12-14"
+    }
+  ]
+}

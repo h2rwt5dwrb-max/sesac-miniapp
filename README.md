@@ -107,6 +107,17 @@ API 키는 `.env`(내 컴퓨터), GitHub Secrets(AI 코드 리뷰), Streamlit Se
 - [v] 저장소에 API 키, 실명, 연락처가 없습니다
 - [v] commit 하고 push 했습니다
 
+## STEP 2 기법 적용
+
+사용자 확인(2026-12-14): 실제 앱에서 AI 호출과 주요 분석 결과 출력에 성공했습니다.
+
+| 적용 기법 | 적용한 곳 | 실제 구현과 달라진 점 |
+|---|---|---|
+| LangChain | `solar.py`의 `_to_langchain_messages()`, `chat()`; `app.py`의 `analyze_brief()` | 기존 역할별 메시지를 LangChain의 `SystemMessage`, `HumanMessage`, `AIMessage`로 변환하고 `ChatUpstage`로 호출합니다. 분석은 지정된 Solar 모델·생성 설정과 Pydantic 스키마를 한 번의 `invoke()`에 전달합니다. 구조화 응답의 파싱 결과와 종료·토큰 메타데이터를 함께 받아 기존 응답 형식 분기 대신 타입이 정해진 결과를 처리합니다. |
+| 프롬프트 엔지니어링 | `app.py`의 `SYSTEM_PROMPT` | 프롬프트를 역할·배경·할 일·출력 형식·작성 원칙으로 나눴습니다. 요구사항 6~10개, 근거에 맞는 위험 분석, 한국어 기획 항목을 구체화하고, 기술 후보 밖의 정보나 확인되지 않은 가격·출처·호환성을 만들어내지 않도록 지시합니다. |
+| 구조화 출력 | `planner.py`의 `StrictModel`, `V2Analysis`, 하위 모델 및 `validate_catalog_references()`; `app.py`의 `analyze_brief()`, `run_feature()`; `solar.py`의 `chat()` | 추가 필드를 금지하는 Pydantic 모델을 `json_schema` 구조화 출력에 연결합니다. 요구사항 개수, 후보·추천 기술 ID, 단계 ID와 미검증 제안 이름을 후검증합니다. 잘못된 응답은 기존 한국어 오류 안내로 처리하고, 진단 로그에는 오류 유형·검증 항목·`finish_reason`·토큰 수만 기록합니다. |
+| 컨텍스트 엔지니어링 | `planner.py`의 `select_tool_context()`, `validate_catalog_references()`, `render_analysis_markdown()`; `app.py`의 `analyze_brief()` | 개발 목적·경험·운영체제·플랫폼·예산·기간·우선순위로 `data/tools.json`에서 최대 16개 후보를 선별해 초안·조건과 함께 JSON 컨텍스트로 전달합니다. 검증된 추천의 비용·장단점·공식 주소·문서 출처는 카탈로그 값을 사용하고, 전체 카탈로그 밖의 필요 기술은 가격·출처를 붙이지 않은 미검증 추가 제안으로 분리합니다. |
+
 ## 프롬프트와 수정 이력
 
 Codex 가 파일을 바꿀 때마다 아래 표에 한 줄씩 더합니다(AGENTS.md 의 README 자동 기록 규칙).
@@ -149,3 +160,9 @@ Codex 가 파일을 바꿀 때마다 아래 표에 한 줄씩 더합니다(AGENT
 | 2026-12-08 | 구조도 축소 방지와 분석 버튼 글자색 수정 | `app.py`, `README.md` | Mermaid 반응형 축소 대신 고정 크기 SVG·18px 글자·가로 스크롤·확대 컨트롤을 적용하고 버튼 글자색을 기본·상호작용 상태에서 흰색으로 고정; 앱 화면 테스트는 이번 작업에서 실행하지 않음 |
 | 2026-12-08 | 도식 계층 분류 반복 종료 및 실패 시 텍스트 보존 | `app.py`, `README.md` | 자식 단계가 비면 반복을 종료하고 방문 노드로 순환 연결을 거부하며 파싱 실패도 텍스트 결과로 이어지도록 처리; 가상 정상·순환 도식으로 종료 여부 확인, Solar API 미호출 |
 | 2026-12-08 | requirements 기준 검증 자동화 준비 | `test_app.py`, `test_log.md`, `README.md` | Streamlit AppTest와 Solar 모의 응답으로 빈 입력·정상 응답·주제 외 입력·순환 도식을 확인하고 결과 및 실제 API 예상 호출 수를 기록 |
+| 2026-12-13 | LangChain 및 Upstage 연동 패키지 추가 | `pyproject.toml`, `uv.lock` | `uv add`로 langchain과 langchain-upstage를 추가하고 의존성 해석 및 import를 확인; Pydantic은 전이 의존성으로 설치되고 python-dotenv는 기존 의존성을 유지 |
+| 2026-12-14 | ChatUpstage 전환 및 프롬프트·Mock 테스트 개선 | `app.py`, `solar.py`, `test_app.py`, `test_log.md`, `pyproject.toml`, `uv.lock` | LangChain 메시지와 ChatUpstage 호출로 전환하고 기존 생성 설정·상태별 오류 안내를 유지했으며 역할·배경·할 일·출력 형식으로 프롬프트를 재구성; Mock 테스트 5개 통과 |
+| 2026-12-14 | 공식 자료 기반 개발 도구 추천 데이터 30개 작성 | `data/tools.json` | 8개 분류의 기술 30개에 목적·환경·선수 지식·장단점·가격·공식 출처·보안 주의사항을 기록하고 미확인 값은 null 처리 |
+| 2026-12-14 | 기존 기능을 유지하며 미니앱 V2 구현 | `requirements.md`, `app.py`, `solar.py`, `planner.py`, `test_app.py`, `test_log.md` | 사용자 조건 입력, 로컬 기술 후보 선별, ChatUpstage·Pydantic 구조화 출력, 10개 기획 섹션과 근거 기반 비용·출처·개발 플로우를 구현하고 Mock 검증 추가 |
+| 2026-12-14 | 구조화 응답 검증과 안전 진단 보강 | `app.py`, `solar.py`, `planner.py`, `requirements.md`, `test_app.py`, `test_log.md` | 프롬프트·Pydantic 스키마·기술 ID 검증을 일치시키고 미검증 기술 제안과 출력 토큰 진단을 추가했으며 민감정보 없는 오류 로그와 Mock 회귀 테스트를 보강 |
+| 2026-12-14 | STEP 2 기법 적용 내용과 실제 앱 확인 기록 | `README.md` | LangChain·프롬프트 엔지니어링·구조화 출력·컨텍스트 엔지니어링의 적용 위치와 동작 변화를 구현 기준으로 정리하고 사용자가 확인한 실제 앱 성공 결과를 기록 |

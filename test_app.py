@@ -1,18 +1,92 @@
-"""Streamlit 화면과 도식 실패 처리를 Solar 모의 응답으로 확인합니다."""
+"""V2 화면, 데이터 grounding, 구조화 출력과 오류 처리를 Mock으로 검증합니다."""
 
+import json
 import os
 import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+import httpx2
+from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
+from langchain_upstage import ChatUpstage
+from openai import APIStatusError
 from streamlit.testing.v1 import AppTest
 
+from planner import (
+    DevelopmentStep,
+    RequirementAudit,
+    ToolRecommendation,
+    UnverifiedTechnology,
+    V2Analysis,
+    load_tool_catalog,
+    select_tool_context,
+)
 
 APP_PATH = Path(__file__).with_name("app.py")
+DEFAULT_CONDITIONS = {
+    "development_purpose": "웹 서비스",
+    "experience": "입문",
+    "operating_system": "Windows",
+    "service_platform": "웹",
+    "budget": "미정",
+    "target_timeline": "미정",
+    "priorities": ["쉬운 학습"],
+}
 
 
-def solar_response(content):
-    return {"choices": [{"message": {"content": content}}]}
+def make_analysis(**overrides):
+    candidates = select_tool_context(DEFAULT_CONDITIONS)
+    primary = candidates[0]
+    alternative = next(tool for tool in candidates if tool["id"] != primary["id"])
+    values = {
+        "is_project_brief": True,
+        "out_of_scope_message": None,
+        "requirement_audit": RequirementAudit(
+            requirements=[f"사용자는 {i}번 조건을 확인할 수 있어야 합니다." for i in range(1, 7)],
+            missing_information=["로그인 방식이 정해지지 않았습니다."],
+            ambiguities=["저비용의 기준을 확인해야 합니다."],
+            security_risks=["사용자 정보 처리 범위가 초안에 명시되지 않았습니다."],
+        ),
+        "overview": "아이디어를 작은 기능 단위로 구현하는 서비스입니다.",
+        "target_users": "초안에 적힌 주요 사용자입니다.",
+        "functional_requirements": ["아이디어 입력", "분석 결과 표시"],
+        "nonfunctional_requirements": ["비밀 키를 화면에 노출하지 않음"],
+        "tool_recommendations": [
+            ToolRecommendation(
+                tool_id=primary["id"],
+                alternative_ids=[alternative["id"]],
+            )
+        ],
+        "development_flow": [
+            DevelopmentStep(
+                order=1,
+                title="입력 흐름 구현",
+                description="초안 입력과 검증을 먼저 만듭니다.",
+                technology_ids=[primary["id"]],
+                unverified_addition_names=[],
+            )
+        ],
+        "unverified_additions": [],
+        "risks": ["입력 검증과 권한 범위를 구현에서 확인합니다."],
+        "test_plan": ["빈 입력과 정상 입력을 각각 확인합니다."],
+        "mermaid_diagram": """flowchart TD
+service["서비스"]
+service --> feature
+feature["주요 기능"]
+feature --> detail
+detail["하위 기능"]""",
+    }
+    values.update(overrides)
+    return V2Analysis(**values)
+
+
+def structured_result(parsed=None, finish_reason="stop", output_tokens=1200, parsing_error=None):
+    raw = AIMessage(
+        content="",
+        response_metadata={"finish_reason": finish_reason},
+        usage_metadata={"input_tokens": 100, "output_tokens": output_tokens, "total_tokens": 100 + output_tokens},
+    )
+    return {"raw": raw, "parsed": parsed, "parsing_error": parsing_error}
 
 
 class AnalysisAppTests(unittest.TestCase):
@@ -21,16 +95,19 @@ class AnalysisAppTests(unittest.TestCase):
         self.env_patch.start()
         self.dotenv_patch = patch("dotenv.load_dotenv", return_value=False)
         self.dotenv_patch.start()
-        self.solar_patch = patch("solar.chat", return_value=solar_response("모의 응답"))
-        self.mock_solar = self.solar_patch.start()
+        self.chat_model_patch = patch("solar.ChatUpstage")
+        self.mock_chat_model_class = self.chat_model_patch.start()
+        self.mock_chat_model = self.mock_chat_model_class.return_value
+        self.mock_structured_model = self.mock_chat_model.with_structured_output.return_value
+        self.mock_structured_model.invoke.return_value = structured_result(make_analysis())
         self.app = AppTest.from_file(str(APP_PATH)).run()
 
     def tearDown(self):
-        self.solar_patch.stop()
+        self.chat_model_patch.stop()
         self.dotenv_patch.stop()
         self.env_patch.stop()
 
-    def analyze(self, brief):
+    def analyze(self, brief="개발 기능을 정리하는 웹 서비스 기획 초안"):
         self.app.text_area[0].set_value(brief)
         self.app.button[0].click().run()
         return self.app
@@ -41,79 +118,208 @@ class AnalysisAppTests(unittest.TestCase):
     def info_values(self):
         return [element.value for element in self.app.info]
 
-    def test_empty_input_does_not_call_solar(self):
-        self.analyze("")
+    def error_values(self):
+        return [element.value for element in self.app.error]
 
-        self.mock_solar.assert_not_called()
+    def test_input_fields_are_present_and_empty_brief_skips_model(self):
+        labels = {element.label for element in self.app.selectbox}
+        self.assertTrue({"개발 목적", "개발 경험", "운영체제", "서비스 플랫폼"} <= labels)
+        self.assertTrue(any(element.label == "예산" for element in self.app.text_input))
+        self.assertTrue(any(element.label == "목표 기간" for element in self.app.text_input))
+        self.assertTrue(any(element.label == "우선순위" for element in self.app.multiselect))
+        self.analyze("")
+        self.mock_chat_model_class.assert_not_called()
+        self.mock_structured_model.invoke.assert_not_called()
         self.assertTrue(any("입력 칸이 비어 있습니다" in value for value in self.info_values()))
         self.assertEqual(len(self.app.exception), 0)
 
-    def test_normal_input_calls_solar_once_and_shows_both_results(self):
-        answer = """## 핵심 기능 1. 아이디어 분석 및 요구사항 정의
-요구사항 결과가 표시됩니다.
-
-## 핵심 기능 2. 초기 추천 기획안 및 개발 구조 설계
-추천 기획 결과가 표시됩니다.
-
-```mermaid
-flowchart TD
-  service["서비스"]
-  service --> feature
-  feature["주요 기능"]
-  feature --> detail
-  detail["하위 기능"]
-```"""
-        self.mock_solar.return_value = solar_response(answer)
-
-        self.analyze("개발 기능을 정리하는 서비스 기획 초안")
-        values = self.markdown_values()
-
-        self.assertEqual(self.mock_solar.call_count, 1)
-        self.assertTrue(any("아이디어 분석 및 요구사항 정의" in value for value in values))
-        self.assertTrue(any("초기 추천 기획안 및 개발 구조 설계" in value for value in values))
-        self.assertTrue(any("요구사항 결과" in value for value in values))
-        self.assertTrue(any("추천 기획 결과" in value for value in values))
-        self.assertFalse(any("구조도를 만들지 못했습니다" in value for value in self.info_values()))
-        self.assertFalse(any("구조도를 표시하지 못했지만" in value for value in self.info_values()))
+    def test_normal_input_sends_conditions_and_catalog_and_renders_v2_sections(self):
+        self.analyze()
+        self.mock_chat_model_class.assert_called_once_with(
+            model="solar-mini-4-5", temperature=0.3, max_tokens=5000
+        )
+        self.mock_chat_model.with_structured_output.assert_called_once_with(
+            V2Analysis, method="json_schema", strict=True, include_raw=True
+        )
+        self.assertEqual(self.mock_structured_model.invoke.call_count, 1)
+        sent_messages = self.mock_structured_model.invoke.call_args.args[0]
+        self.assertIsInstance(sent_messages[0], SystemMessage)
+        self.assertIsInstance(sent_messages[1], HumanMessage)
+        payload = json.loads(sent_messages[1].content)
+        self.assertEqual(payload["기획 초안"], "개발 기능을 정리하는 웹 서비스 기획 초안")
+        self.assertEqual(payload["사용자 조건"]["development_purpose"], "웹 서비스")
+        self.assertEqual(payload["사용자 조건"]["experience"], "입문")
+        self.assertTrue(payload["기술 후보 자료"])
+        self.assertTrue(all("documentation_sources" in item for item in payload["기술 후보 자료"]))
+        text = "\n".join(self.markdown_values())
+        for heading in ("개요", "대상 사용자", "기능 요구사항", "비기능 요구사항", "기술 구성", "개발 계획", "비용", "위험 요소", "테스트 계획", "출처"):
+            self.assertIn(heading, text)
+        self.assertIn("선정 이유", text)
+        self.assertIn("대안", text)
+        self.assertIn("장점", text)
+        self.assertIn("공식 사이트", text)
+        self.assertIn("확인일", text)
+        self.assertIn("입력 흐름 구현", text)
+        recommended = make_analysis().tool_recommendations[0].tool_id
+        source_record = next(tool for tool in load_tool_catalog() if tool["id"] == recommended)
+        expected_billing = (source_record.get("pricing") or {}).get("billing_model") or "미확인"
+        self.assertIn(expected_billing, text)
+        self.assertIn(source_record["suitable_purpose"], text)
+        self.assertIn(source_record["security_considerations"], text)
         self.assertEqual(len(self.app.exception), 0)
 
-    def test_unrelated_topic_calls_solar_once_and_shows_mock_guidance(self):
-        self.mock_solar.return_value = solar_response("서비스 기획 초안을 분석하는 도구입니다.")
-
-        self.analyze("오늘 저녁 비빔밥 양념장 레시피를 알려 주세요.")
-
-        self.assertEqual(self.mock_solar.call_count, 1)
-        self.assertTrue(any("서비스 기획 초안을 분석하는 도구" in value for value in self.markdown_values()))
-        sent_messages = self.mock_solar.call_args.args[0]
-        self.assertIn("소프트웨어나 서비스 기획과 관계없는 입력", sent_messages[0]["content"])
+    def test_out_of_scope_input_keeps_guidance_without_project_sections(self):
+        self.mock_structured_model.invoke.return_value = structured_result(make_analysis(
+            is_project_brief=False,
+            out_of_scope_message="소프트웨어 서비스 기획 초안을 입력해 주세요.",
+            tool_recommendations=[],
+            development_flow=[],
+            mermaid_diagram=None,
+        ))
+        self.analyze("저녁 반찬 추천")
+        self.assertTrue(any("소프트웨어 서비스 기획 초안" in value for value in self.markdown_values()))
+        self.assertFalse(any("기능 요구사항" in value for value in self.markdown_values()))
         self.assertEqual(len(self.app.exception), 0)
 
-    def test_cyclic_diagram_is_rejected_and_text_results_remain(self):
-        answer = """## 핵심 기능 1. 아이디어 분석 및 요구사항 정의
-요구사항은 표시되어야 합니다.
+    def test_unknown_catalog_ids_are_rejected(self):
+        self.mock_structured_model.invoke.return_value = structured_result(make_analysis(
+            tool_recommendations=[ToolRecommendation(tool_id="not-in-catalog", alternative_ids=[])],
+            development_flow=[],
+        ))
+        self.analyze()
+        self.assertTrue(any("예상과 다른 응답" in value for value in self.error_values()))
+        self.assertEqual(len(self.app.exception), 0)
 
-## 핵심 기능 2. 초기 추천 기획안 및 개발 구조 설계
-추천안도 표시되어야 합니다.
+    def test_unverified_addition_is_rendered_without_invented_price_or_source(self):
+        self.mock_structured_model.invoke.return_value = structured_result(make_analysis(
+            unverified_additions=[UnverifiedTechnology(
+                name="미수집 기술", category="백엔드", needed_for="파일 처리",
+                reason="로컬 자료에 없어 별도 검토가 필요합니다.",
+            )],
+            development_flow=[DevelopmentStep(
+                order=1, title="파일 처리", description="파일을 정리합니다.",
+                technology_ids=[], unverified_addition_names=["미수집 기술"],
+            )],
+        ))
+        self.analyze()
+        text = "\n".join(self.markdown_values())
+        self.assertIn("미검증 추가 제안", text)
+        self.assertIn("가격·공식 사이트·출처·호환성을 확인하지 않았습니다", text)
+        self.assertIn("미수집 기술", text)
+        self.assertNotIn("가격:", text)
+        self.assertNotIn("https://미수집", text)
 
-```mermaid
-flowchart TD
-  service["서비스"]
-  service --> feature
-  feature["주요 기능"]
-  feature --> detail
-  detail["하위 기능"]
-  detail --> feature
-```"""
-        self.mock_solar.return_value = solar_response(answer)
+    def test_unverified_addition_cannot_claim_price_or_source(self):
+        self.mock_structured_model.invoke.return_value = structured_result(make_analysis(
+            unverified_additions=[UnverifiedTechnology(
+                name="미수집 기술", category="백엔드", needed_for="파일 처리",
+                reason="공식 문서 기준 무료로 제공됩니다.",
+            )]
+        ))
+        with patch("app.DIAGNOSTICS_LOGGER.warning") as warning:
+            self.analyze()
+        self.assertTrue(any("예상과 다른 응답" in value for value in self.error_values()))
+        diagnostic = " ".join(str(arg) for call in warning.call_args_list for arg in call.args)
+        self.assertIn("unverified_price_or_source_claim", diagnostic)
+        self.assertNotIn("공식 문서 기준 무료", diagnostic)
+        self.assertEqual(len(self.app.exception), 0)
 
-        self.analyze("순환 도식이 포함된 모의 기획 초안")
-        values = self.markdown_values()
+    def test_step_ids_must_match_recommended_ids_and_log_safe_validation_item(self):
+        candidates = select_tool_context(DEFAULT_CONDITIONS)
+        unselected = next(tool for tool in candidates if tool["id"] not in {
+            make_analysis().tool_recommendations[0].tool_id
+        })
+        self.mock_structured_model.invoke.return_value = structured_result(make_analysis(
+            development_flow=[DevelopmentStep(
+                order=1, title="불일치", description="검증 규칙 불일치",
+                technology_ids=[unselected["id"]], unverified_addition_names=[],
+            )]
+        ))
+        with patch("app.DIAGNOSTICS_LOGGER.warning") as warning:
+            self.analyze("민감한 사용자 입력 문자열")
+        self.assertTrue(any("예상과 다른 응답" in value for value in self.error_values()))
+        diagnostic = " ".join(str(arg) for call in warning.call_args_list for arg in call.args)
+        self.assertIn("PlanningValidationError", diagnostic)
+        self.assertIn("step_id_not_recommended", diagnostic)
+        self.assertIn("finish_reason=%s", diagnostic)
+        self.assertNotIn("민감한 사용자 입력 문자열", diagnostic)
+        self.assertNotIn("mock-test-key", diagnostic)
+        self.assertEqual(len(self.app.exception), 0)
 
-        self.assertEqual(self.mock_solar.call_count, 1)
-        self.assertTrue(any("요구사항은 표시되어야 합니다" in value for value in values))
-        self.assertTrue(any("추천안도 표시되어야 합니다" in value for value in values))
+    def test_output_token_limit_is_diagnosed_without_logging_raw_content(self):
+        self.mock_structured_model.invoke.return_value = structured_result(
+            parsing_error=ValueError("private response raw content"),
+            finish_reason="length",
+            output_tokens=5000,
+        )
+        with patch("app.DIAGNOSTICS_LOGGER.warning") as warning:
+            self.analyze("private user input")
+        diagnostic = " ".join(str(arg) for call in warning.call_args_list for arg in call.args)
+        self.assertIn("OutputTruncated", diagnostic)
+        self.assertIn("max_tokens", diagnostic)
+        self.assertIn("output_tokens=%s", diagnostic)
+        self.assertNotIn("private user input", diagnostic)
+        self.assertNotIn("private response raw content", diagnostic)
+        self.assertNotIn("mock-test-key", diagnostic)
+        self.assertTrue(any("예상과 다른 응답" in value for value in self.error_values()))
+        self.assertEqual(len(self.app.exception), 0)
+
+    def test_requirement_count_outside_six_to_ten_is_rejected(self):
+        self.mock_structured_model.invoke.return_value = structured_result(make_analysis(
+            requirement_audit=RequirementAudit(
+                requirements=["요구사항 하나만 있습니다."],
+                missing_information=[],
+                ambiguities=[],
+                security_risks=[],
+            )
+        ))
+        self.analyze()
+        self.assertTrue(any("예상과 다른 응답" in value for value in self.error_values()))
+        self.assertEqual(len(self.app.exception), 0)
+
+    def test_invalid_mermaid_keeps_planning_text(self):
+        self.mock_structured_model.invoke.return_value = structured_result(make_analysis(mermaid_diagram="flowchart LR\na --> b"))
+        self.analyze()
+        text = "\n".join(self.markdown_values())
+        self.assertIn("아이디어를 작은 기능 단위로 구현하는 서비스입니다.", text)
         self.assertTrue(any("구조도를 만들지 못했지만" in value for value in self.info_values()))
         self.assertEqual(len(self.app.exception), 0)
+
+    def test_pydantic_schema_validation_failure_shows_existing_korean_error(self):
+        self.mock_structured_model.invoke.return_value = structured_result(
+            parsing_error=ValueError("private user text and response body must not be logged")
+        )
+        with patch("app.DIAGNOSTICS_LOGGER.warning") as warning:
+            self.analyze()
+        self.assertTrue(any("예상과 다른 응답" in value for value in self.error_values()))
+        diagnostic = " ".join(str(arg) for call in warning.call_args_list for arg in call.args)
+        self.assertIn("ValueError", diagnostic)
+        self.assertIn("structured_output_parse", diagnostic)
+        self.assertNotIn("private user text", diagnostic)
+        self.assertNotIn("response body", diagnostic)
+        self.assertEqual(len(self.app.exception), 0)
+
+    def test_upstage_auth_error_keeps_korean_status_guidance(self):
+        response = httpx2.Response(401, request=httpx2.Request("POST", "https://example.invalid"))
+        self.mock_structured_model.invoke.side_effect = APIStatusError("unauthorized", response=response, body=None)
+        self.analyze()
+        self.assertTrue(any("키가 맞지 않습니다(401)" in value for value in self.error_values()))
+        self.assertEqual(len(self.app.exception), 0)
+
+    def test_catalog_selection_returns_only_local_unique_entries(self):
+        catalog = load_tool_catalog()
+        selected = select_tool_context(DEFAULT_CONDITIONS, catalog)
+        catalog_ids = {tool["id"] for tool in catalog}
+        selected_ids = [tool["id"] for tool in selected]
+        self.assertLessEqual(set(selected_ids), catalog_ids)
+        self.assertEqual(len(selected_ids), len(set(selected_ids)))
+        self.assertLessEqual(len(selected), 16)
+
+    def test_installed_chatupstage_builds_pydantic_json_schema_runnable_without_request(self):
+        model = ChatUpstage(model="solar-mini-4-5", api_key="local-test-placeholder")
+        runnable = model.with_structured_output(V2Analysis, method="json_schema", strict=True, include_raw=True)
+        self.assertEqual(type(runnable).__name__, "RunnableSequence")
+        self.assertEqual(len(runnable.steps), 2)
 
 
 if __name__ == "__main__":
