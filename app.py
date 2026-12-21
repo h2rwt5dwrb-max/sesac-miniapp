@@ -20,6 +20,7 @@ from planner import (
     select_tool_context,
     validate_catalog_references,
 )
+from rag import answer_question, get_secret
 
 # 바꿀 자리: SYSTEM_PROMPT 와 생성 파라미터
 SYSTEM_PROMPT = """## 역할
@@ -369,7 +370,7 @@ def error_text(error):
 def run_feature(feature, *inputs):
     # 키를 확인하고 기능 함수를 호출합니다. 실패하면 한글 안내를 보이고 None 을 돌려줍니다
     # inputs 에는 기능 함수에 넘길 입력이 차례로 들어갑니다(예: run_feature(analyze_brief, brief))
-    if not os.getenv("UPSTAGE_API_KEY"):
+    if not get_secret("UPSTAGE_API_KEY"):
         st.warning("API 키가 없어 호출하지 않았습니다. " + KEY_HELP)
         return None
     try:
@@ -462,7 +463,7 @@ st.markdown(
 st.title("AI 개발 기획 설계 도우미")
 st.write("아이디어를 분석해 구체적인 요구사항을 정의하고 누락·모호한 조건과 관련 보안·권한 위험을 살펴봅니다. 이어 기존 아이디어를 보완한 초기 추천 기획안과 전체 개발 구조 및 권장 개발 순서를 설계합니다.")
 st.caption("기획 내용은 AI가 만든 초기 제안입니다. 기술 정보와 출처는 저장된 공식 자료와 확인 날짜를 함께 표시합니다.")
-if not os.getenv("UPSTAGE_API_KEY"):
+if not get_secret("UPSTAGE_API_KEY"):
     st.warning("API 키가 없습니다. " + KEY_HELP)
 
 with st.container(border=True):
@@ -519,3 +520,40 @@ if analyze_clicked:
                         st.info("구조도를 표시하지 못했지만 기존 텍스트 분석 결과는 위에 표시했습니다.")
                 else:
                     st.info("구조도를 만들지 못했지만 기존 텍스트 분석 결과는 위에 표시했습니다.")
+
+with st.container(border=True):
+    st.subheader("공식 문서에 질문")
+    st.caption("Flutter·Firebase·Supabase 공식 자료의 문단을 검색합니다. 답과 함께 검색된 원문을 표시합니다.")
+    rag_question = st.text_input("질문", key="rag_question", placeholder="예: Supabase에서 벡터 유사도는 어떻게 검색하나요?")
+    rag_clicked = st.button("문서에 질문하기", key="rag_ask", type="primary")
+
+if rag_clicked:
+    if not rag_question.strip():
+        st.info("질문을 입력해 주세요.")
+    elif not get_secret("UPSTAGE_API_KEY"):
+        st.warning("Upstage 키가 없어 질문을 처리하지 않았습니다. " + KEY_HELP)
+    else:
+        db_url = get_secret("SUPABASE_DB_URL")
+        if not db_url:
+            st.warning("Supabase 연결 정보가 없습니다. Streamlit Secrets에 SUPABASE_DB_URL을 설정해 주세요.")
+        else:
+            try:
+                with st.spinner("공식 문서 문단을 검색하고 있습니다"):
+                    rag_result = answer_question(rag_question, db_url)
+            except Exception as error:
+                DIAGNOSTICS_LOGGER.warning("rag_question_failed error_type=%s", type(error).__name__)
+                st.error("문서 검색을 완료하지 못했습니다. Supabase 설정과 연결 상태를 확인해 주세요.")
+            else:
+                st.markdown("### 답변")
+                if rag_result.found:
+                    st.markdown(rag_result.answer)
+                    st.markdown("### 근거 원문")
+                    for item in rag_result.evidence:
+                        with st.container(border=True):
+                            st.markdown(
+                                f"**문단 {item.paragraph_number} · {item.document_title} · "
+                                f"유사도 {item.similarity:.3f}**\n\n"
+                                f"{item.content}\n\n[공식 문서]({item.source_url})"
+                            )
+                else:
+                    st.info(rag_result.answer)

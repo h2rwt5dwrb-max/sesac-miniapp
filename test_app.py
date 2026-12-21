@@ -21,6 +21,7 @@ from planner import (
     load_tool_catalog,
     select_tool_context,
 )
+from rag import Evidence, RagAnswer
 
 APP_PATH = Path(__file__).with_name("app.py")
 DEFAULT_CONDITIONS = {
@@ -320,6 +321,48 @@ class AnalysisAppTests(unittest.TestCase):
         runnable = model.with_structured_output(V2Analysis, method="json_schema", strict=True, include_raw=True)
         self.assertEqual(type(runnable).__name__, "RunnableSequence")
         self.assertEqual(len(runnable.steps), 2)
+
+    def test_rag_question_ui_has_separate_controls_and_empty_question_skips_search(self):
+        question_input = next(element for element in self.app.text_input if element.label == "질문")
+        question_button = next(element for element in self.app.button if element.label == "문서에 질문하기")
+        self.assertEqual(question_input.value, "")
+
+        with patch("rag.answer_question") as answer_question:
+            question_button.click().run()
+
+        answer_question.assert_not_called()
+        self.assertTrue(any("질문을 입력해 주세요" in value for value in self.info_values()))
+        self.assertEqual(self.mock_chat_model_class.call_count, 0)
+        self.assertEqual(len(self.app.exception), 0)
+
+    def test_rag_question_ui_displays_answer_and_exact_source_paragraph(self):
+        item = Evidence(
+            document_id="supabase_vectors",
+            document_title="Supabase 공식 pgvector와 유사도 검색",
+            source_url="https://supabase.com/docs/guides/ai/vector-columns",
+            paragraph_number=3,
+            content="코사인 거리는 pgvector의 <=> 연산자로 구할 수 있습니다.",
+            similarity=0.84,
+        )
+        question_input = next(element for element in self.app.text_input if element.label == "질문")
+        question_input.set_value("Supabase 코사인 거리는 어떻게 검색하나요?")
+        self.app.run()
+        question_button = next(element for element in self.app.button if element.label == "문서에 질문하기")
+
+        with patch("rag.get_secret", side_effect=lambda name: "mock-secret" if name in {"UPSTAGE_API_KEY", "SUPABASE_DB_URL"} else None), patch(
+            "rag.answer_question",
+            return_value=RagAnswer("pgvector의 코사인 거리를 기준으로 검색합니다. (문단 3)", (item,), True),
+        ) as answer_question:
+            question_button.click().run()
+
+        answer_question.assert_called_once_with("Supabase 코사인 거리는 어떻게 검색하나요?", "mock-secret")
+        rendered = "\n".join(self.markdown_values())
+        self.assertIn("문단 3", rendered)
+        self.assertIn(item.content, rendered)
+        self.assertIn(item.source_url, rendered)
+        self.assertIn("0.840", rendered)
+        self.assertEqual(self.mock_chat_model_class.call_count, 0)
+        self.assertEqual(len(self.app.exception), 0)
 
 
 if __name__ == "__main__":

@@ -85,3 +85,45 @@
 | 민감정보 없는 진단 | 오류 유형·검증 항목·finish_reason을 기록하며 사용자 입력·응답 원문·키 제외 | 통과 |
 
 결과: 14/14 자동화 테스트 통과. Streamlit AppTest의 단독 실행 경고 외 오류는 없었습니다. 실제 Solar 응답은 API 호출 금지 조건에 따라 검증하지 않았습니다.
+
+## V3 RAG 오프라인 Mock 검증 (2026-12-21)
+
+- 실행 명령: `.venv/bin/python -m py_compile app.py planner.py solar.py rag.py ingest_rag_documents.py test_app.py test_rag.py` 및 `.venv/bin/python -m unittest test_app test_rag -v`
+- Upstage 임베딩, Solar 답변, PostgreSQL 연결은 Mock으로 대체했습니다. 실제 Upstage API 호출은 0회, Supabase 접속·적재는 0회입니다.
+- `uv add 'psycopg[binary]>=3.2'`로 무료 PostgreSQL 드라이버를 설치했습니다. `uv.lock`에 잠금 내용을 반영했습니다.
+
+| 테스트 | 확인 기준 | 결과 |
+|---|---|---|
+| V2 회귀 | 기존 기획 분석·구조화 응답·오류·구조도 처리 | 통과 |
+| 문서 파싱 | 세 공식 출처 자료와 문서별 순차 문단 번호 | 통과 |
+| 적재 | 임베딩 수·문단별 upsert 파라미터를 Mock DB로 확인 | 통과 |
+| 유사도 검색 | pgvector 코사인 연산자·collection ID·기준 유사도 필터 | 통과 |
+| 근거 부족 | 기준 미만 또는 결과 없음이면 Solar 답변 호출 없이 확인 불가 | 통과 |
+| 근거 답변 | 정확한 검색 문단을 Solar 입력에 넣고 번호·원문·URL을 화면에 표시 | 통과 |
+| 세 질문 | 답변 가능 2개와 문서에 없는 질문 1개를 Mock 근거로 확인 | 통과 |
+| Streamlit 화면·Secrets | V2와 분리된 질문 입력, 빈 질문 차단, 근거 표시, Secrets 우선·환경 변수 대체 확인 | 통과 |
+
+결과: V2·V3 합계 23/23 자동화 테스트 통과. AppTest의 단독 실행 경고는 있었지만 테스트 종료 코드는 0이었습니다. `supabase/rag_setup.sql`은 파일로 준비만 했고 실행하지 않았습니다. 공개 앱 질문 결과와 README 화면 캡처는 실제 Supabase 적재·배포가 보류되어 미완료입니다.
+
+## public.vector 환경 대응 및 권한 분리 검증 (2026-12-21)
+
+- 실행 명령: `.venv/bin/python -m py_compile rag.py ingest_rag_documents.py test_rag.py` 및 `.venv/bin/python -m unittest test_rag test_app -v`
+- `public.vector` 타입과 연산자 스키마, 전용 읽기·적재 역할, RLS 강제, collection ID 정책, 삭제 권한 제외를 정적 검증했습니다.
+- Supabase DB 접속·SQL 실행과 Upstage API 호출은 모두 0회입니다. DB URL 및 API 키 값도 열지 않았습니다.
+
+| 확인 | 결과 |
+|---|---|
+| Python 컴파일 | 통과 |
+| 기존 V2 및 V3 오프라인 테스트 | 25/25 통과 |
+| SQL 초안 공백 검사 | 통과 |
+| 기존 확장 이동·삭제 | 수행하지 않음 |
+| 실제 Supabase 권한·데이터 검증 | 연결하지 않아 미실시 |
+
+## 수업용 테이블 격리 SQL 검토 (2026-12-21)
+
+- 실행 명령: `.venv/bin/python -m py_compile rag.py ingest_rag_documents.py test_rag.py` 및 `.venv/bin/python -m unittest test_rag test_app -v`
+- `rag_setup.sql`이 기존 `chunks`, `drug_docs`, `movie_documents` 테이블에서 새 역할의 직접 권한을 회수하는지 오프라인 정적 검증했습니다.
+- `PUBLIC`, `anon`, `authenticated` 권한 회수, 새 테이블의 역할별 정책, 삭제 권한 부재를 확인했습니다.
+- 실제 Supabase 연결은 하지 않았으므로 PUBLIC을 통한 유효 권한은 SQL Editor의 `has_table_privilege()` 조회가 필요합니다.
+
+결과: 25/25 테스트 통과. SQL 실행·API 호출·DB 변경은 0회입니다.

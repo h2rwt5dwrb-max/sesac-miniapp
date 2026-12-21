@@ -34,7 +34,7 @@ API 키는 `.env`(내 컴퓨터), GitHub Secrets(AI 코드 리뷰), Streamlit Se
 
 ### 시스템 구조
 
-`app.py`는 Streamlit 한 화면에 기획 초안 입력창 하나와 `요구사항 분석` 버튼 하나를 표시합니다. 네이비·블루 계열 CSS와 넓은 반응형 레이아웃을 적용하고 입력 영역 및 두 분석 결과를 테두리 카드로 구분합니다. 빈 입력이면 안내만 보여 주고 분석 함수를 호출하지 않습니다. 입력이 있으면 `analyze_brief`가 `solar.py`의 `chat`을 한 번 호출해 Solar Mini 4.5 모델에 요청합니다. 응답에는 기존 두 핵심 기능의 텍스트와 동적 기능 구조도 데이터가 함께 포함되며, 고정 크기 SVG 구조도는 기본 18px 글자를 유지하고 축소해도 16px 이상이며 가로 스크롤 및 확대·축소 컨트롤을 제공합니다. 생성 파라미터는 `TEMPERATURE=0.3`, `MAX_TOKENS=1500`입니다. 외부 자료 미검증 안내는 화면에 고정 표시합니다.
+`app.py`는 Streamlit 한 화면에 기획 초안 입력창 하나와 `요구사항 분석` 버튼 하나를 표시합니다. 네이비·블루 CSS와 반응형 레이아웃을 적용하고 입력 영역 및 두 분석 결과를 카드로 구분합니다. 빈 입력이면 분석 함수를 호출하지 않습니다. 입력이 있으면 `analyze_brief`가 `solar.py`의 `chat`을 한 번 호출해 Solar Mini 4.5 모델에 요청합니다. 응답에는 두 핵심 기능의 텍스트와 기능 구조도가 포함되며, SVG 구조도는 가로 스크롤 및 확대·축소를 제공합니다. 생성 파라미터는 `TEMPERATURE=0.3`, `MAX_TOKENS=5000`입니다. V3는 이 V2 경로를 유지하고 별도 문서 질문 입력을 추가합니다.
 
 ### 핵심 코드 원리
 
@@ -118,6 +118,36 @@ API 키는 `.env`(내 컴퓨터), GitHub Secrets(AI 코드 리뷰), Streamlit Se
 | 구조화 출력 | `planner.py`의 `StrictModel`, `V2Analysis`, 하위 모델 및 `validate_catalog_references()`; `app.py`의 `analyze_brief()`, `run_feature()`; `solar.py`의 `chat()` | 추가 필드를 금지하는 Pydantic 모델을 `json_schema` 구조화 출력에 연결합니다. 요구사항 개수, 후보·추천 기술 ID, 단계 ID와 미검증 제안 이름을 후검증합니다. 잘못된 응답은 기존 한국어 오류 안내로 처리하고, 진단 로그에는 오류 유형·검증 항목·`finish_reason`·토큰 수만 기록합니다. |
 | 컨텍스트 엔지니어링 | `planner.py`의 `select_tool_context()`, `validate_catalog_references()`, `render_analysis_markdown()`; `app.py`의 `analyze_brief()` | 개발 목적·경험·운영체제·플랫폼·예산·기간·우선순위로 `data/tools.json`에서 최대 16개 후보를 선별해 초안·조건과 함께 JSON 컨텍스트로 전달합니다. 검증된 추천의 비용·장단점·공식 주소·문서 출처는 카탈로그 값을 사용하고, 전체 카탈로그 밖의 필요 기술은 가격·출처를 붙이지 않은 미검증 추가 제안으로 분리합니다. |
 
+## RAG 적용
+
+- 자료: `data/rag/`에 Flutter 아키텍처, Firebase 보안 규칙·에뮬레이터, Supabase pgvector 공식 안내를 문단 텍스트로 정리했습니다. 출처 URL은 `data/rag_sources.json`에 기록했습니다. 기준 확인일은 2026-12-21입니다.
+- 문단: 3개 문서에서 13개 문단을 준비했습니다. 각 빈 줄로 텍스트를 나누고 문서별 1부터 문단 번호를 붙입니다. `sesac_miniapp_planner_v3` collection ID로 다른 적재 자료와 구분합니다.
+- 임베딩: 기존 `langchain-upstage`의 `UpstageEmbeddings`를 재사용하고 문서·질문에 `solar-embedding-2`를 사용합니다. 저장 차원은 1024입니다.
+- Supabase: `rag.py`는 읽기 전용 `SUPABASE_DB_URL`로 코사인 유사도를 검색합니다. `ingest_rag_documents.py`는 쓰기 역할용 `SUPABASE_INGEST_DB_URL`로 upsert합니다. 기존 확장이 `public`에 있어 `public.vector`와 `public.<=>`를 사용합니다. `supabase/rag_setup.sql`을 적용해 테이블·인덱스·RLS와 전용 역할을 만들었습니다. 새 역할은 기존 `chunks`, `drug_docs`, `movie_documents`에 유효 접근 권한이 없으며 기존 테이블 ACL은 변경하지 않았습니다.
+- 화면: V2 분석 결과 아래 별도 질문 입력과 버튼을 제공합니다. 기준 유사도 0.70 이상 문단이 있을 때만 Solar에 문맥을 전달하고, 답변 아래에 문서명·문단 번호·유사도·근거 원문·공식 URL을 표시합니다. 기준 미만이면 “문서에서 근거를 찾지 못했습니다”를 보여 줍니다.
+- Secrets: Streamlit 앱은 `UPSTAGE_API_KEY`와 읽기 전용 `SUPABASE_DB_URL`을 Secrets에서 읽고 로컬 환경 변수로 대체합니다. 적재 명령은 로컬에서만 쓰기 역할용 `SUPABASE_INGEST_DB_URL`을 받습니다. 비밀 값은 코드나 README에 기록하지 않습니다.
+- 오프라인 검증: `test_rag.py`와 `test_app.py`가 임베딩·DB·답변을 모의해 문단 번호, 적재 SQL, 검색 필터, Secrets, UI 근거 표시, 미답변을 확인합니다. V2 회귀 검증을 포함해 총 25개 테스트를 통과했습니다.
+- 실제 질문 검증(2026-12-21): 최종 근거 질문 2개와 근거 없는 질문 1개를 실제 검색했습니다. 근거가 있는 두 질문에만 Solar 답변을 호출했고, 근거 부족 질문은 답변 호출 없이 확인 불가로 처리했습니다.
+  - 질문: “Flutter 문서에서 Repository는 화면 코드와 데이터 원천 사이를 분리하고 무엇을 한 곳에서 처리하나요?” 답변: Repository는 화면 코드와 데이터 원천 사이를 분리하며 네트워크 응답, 로컬 저장소, 오류 처리를 한 곳에서 다룹니다. **Flutter 공식 아키텍처 개요 문단 3**, 유사도 **0.725**입니다. 원문: “Repository는 화면 코드와 데이터 원천 사이를 분리한다. 네트워크 응답, 로컬 저장소, 오류 처리를 한 곳에서 다루면 여러 화면이 같은 데이터 규칙을 재사용할 수 있다.” [공식 자료](https://docs.flutter.dev/app-architecture)
+  - 질문: “Firebase Local Emulator Suite로 보안 규칙을 어떻게 테스트하나요?” 답변: 문서만으로 구체적인 테스트 절차는 확인하기 어렵다고 밝히고, Emulator Suite로 규칙을 로컬에서 실행해 허용·거부 동작을 확인하며 실제 배포 전 테스트할 수 있다고 답했습니다. **Firebase 공식 보안 규칙과 에뮬레이터 문단 4**, 유사도 **0.790**입니다. 원문: “Firebase Local Emulator Suite는 지원 제품의 보안 규칙을 로컬에서 실행해 허용·거부 동작을 확인하는 데 쓸 수 있다. 실제 프로젝트에 규칙을 배포하기 전 테스트하는 방법이다.” [공식 자료](https://firebase.google.com/docs/rules)
+  - 질문: “미세먼지가 발생하는 원인은 무엇인가요?” 결과: “문서에서 근거를 찾지 못했습니다. 원문에서 직접 확인해 주세요.” 근거 문단이 없어 Solar 답변 호출이 없었습니다.
+- 로컬 앱: `http://127.0.0.1:8501`에서 Streamlit을 실행했고 HTTP 200 응답을 확인했습니다. 공개 배포 앱은 이번 검증 범위에 포함하지 않았습니다.
+- 첨부 화면 캡처: `images/rag-capture-1.png`은 Flutter 문단 3·유사도 0.725의 성공 답변, `images/rag-capture-2.png`는 Firebase 문단 4·유사도 0.790, `images/rag-capture-3.png`은 미세먼지 질문의 근거 부족 안내입니다. 세 캡처 모두 브라우저 프로필이 보이는 상단 영역을 잘라냈습니다.
+
+![첨부 캡처 1: Flutter 문단 3 근거 답변, 유사도 0.725](images/rag-capture-1.png)
+
+![첨부 캡처 2: Firebase 문단 4, 유사도 0.790](images/rag-capture-2.png)
+
+![첨부 캡처 3: 미세먼지 질문의 근거 부족 응답](images/rag-capture-3.png)
+
+### 실행 순서
+
+1. Supabase에서 `vector` 확장 스키마와 이름이 같은 역할 존재 여부를 먼저 확인합니다. 현재 확장은 `public`에 있으므로 이동·삭제하지 않습니다.
+2. `supabase/rag_setup.sql`을 적용해 전용 로그인 역할·RLS·최소 권한을 설정합니다. 역할 비밀번호는 별도로 설정합니다.
+3. Streamlit Secrets에 읽기 전용 `SUPABASE_DB_URL`과 `UPSTAGE_API_KEY`를, 안전한 로컬 환경에 적재용 `SUPABASE_INGEST_DB_URL`을 설정합니다.
+4. `uv run python ingest_rag_documents.py`로 문단을 적재하고 문서별 개수와 총 개수를 확인합니다.
+5. 로컬 또는 공개 앱에서 답변 가능 질문 2개와 문서에 없는 질문 1개를 확인하고 화면을 캡처합니다.
+
 ## 프롬프트와 수정 이력
 
 Codex 가 파일을 바꿀 때마다 아래 표에 한 줄씩 더합니다(AGENTS.md 의 README 자동 기록 규칙).
@@ -166,3 +196,12 @@ Codex 가 파일을 바꿀 때마다 아래 표에 한 줄씩 더합니다(AGENT
 | 2026-12-14 | 기존 기능을 유지하며 미니앱 V2 구현 | `requirements.md`, `app.py`, `solar.py`, `planner.py`, `test_app.py`, `test_log.md` | 사용자 조건 입력, 로컬 기술 후보 선별, ChatUpstage·Pydantic 구조화 출력, 10개 기획 섹션과 근거 기반 비용·출처·개발 플로우를 구현하고 Mock 검증 추가 |
 | 2026-12-14 | 구조화 응답 검증과 안전 진단 보강 | `app.py`, `solar.py`, `planner.py`, `requirements.md`, `test_app.py`, `test_log.md` | 프롬프트·Pydantic 스키마·기술 ID 검증을 일치시키고 미검증 기술 제안과 출력 토큰 진단을 추가했으며 민감정보 없는 오류 로그와 Mock 회귀 테스트를 보강 |
 | 2026-12-14 | STEP 2 기법 적용 내용과 실제 앱 확인 기록 | `README.md` | LangChain·프롬프트 엔지니어링·구조화 출력·컨텍스트 엔지니어링의 적용 위치와 동작 변화를 구현 기준으로 정리하고 사용자가 확인한 실제 앱 성공 결과를 기록 |
+| 2026-12-21 | 승인된 V3 RAG 기능 구현 및 오프라인 검증 | `app.py`, `rag.py`, `ingest_rag_documents.py`, `data/rag_sources.json`, `data/rag/`, `supabase/rag_setup.sql`, `test_rag.py`, `test_app.py`, `test_log.md`, `pyproject.toml`, `uv.lock`, `requirements.md`, `README.md` | 공식 Flutter·Firebase·Supabase 자료를 문단 단위로 준비하고 문단 번호·pgvector 적재·유사도 검색·근거 답변·확인 불가 처리·Streamlit Secrets 연결을 추가; 오프라인 테스트 23개 통과, 실제 API·DB·배포 작업은 보류 |
+| 2026-12-21 | 기존 Supabase의 public.vector 스키마에 맞춰 RAG 권한 분리 | `rag.py`, `ingest_rag_documents.py`, `supabase/rag_setup.sql`, `test_rag.py`, `test_log.md`, `requirements.md`, `README.md` | 확장 이동·삭제 없이 public.vector 검색으로 변경하고 읽기 전용·적재 역할, RLS 정책 및 분리된 연결 변수를 준비; 오프라인 테스트 25개 통과, SQL 실행·API 호출·DB 변경은 하지 않음 |
+| 2026-12-21 | 기존 수업용 테이블 접근을 제한하도록 RAG SQL 보강 | `supabase/rag_setup.sql`, `test_rag.py`, `test_log.md`, `README.md` | 새 역할에서 chunks·drug_docs·movie_documents 직접 권한을 회수하고 유효 권한 확인 방법을 문서화; SQL은 실행하지 않음 |
+| 2026-12-21 | RAG SQL 검증에서 관리자 멤버십 오탐 수정 | `supabase/rag_setup.sql`, `test_rag.py` | Supabase가 새 역할 생성 관리자에게 부여하는 멤버십은 허용하고 역할의 상속·외부 멤버십은 계속 거부하도록 조정; 진단 SQL 트랜잭션은 롤백했으며 실제 DB 변경은 별도 승인 대기 |
+| 2026-12-21 | 실제 RAG 질문과 로컬 앱 검증 결과 기록 | `README.md` | Flutter·Firebase 근거 답변 두 건과 근거 부족 응답 한 건, 로컬 Streamlit HTTP 200, macOS 화면 캡처 방법을 RAG 절에 기록 |
+| 2026-12-21 | 첨부한 RAG 검증 화면 저장 및 README 반영 | `README.md`, `images/rag-capture-1.png`, `images/rag-capture-2.png`, `images/rag-capture-3.png` | 세 캡처를 저장하고 Firebase 0.790 화면과 두 Flutter 근거 부족 화면을 구분해 기록; Flutter 0.725 성공 화면이 없어 커밋 전 확인 필요 |
+| 2026-12-21 | 중복 RAG 캡처를 미세먼지 근거 부족 화면으로 교체 | `README.md`, `images/rag-capture-3.png` | 중복 Flutter 화면 하나를 미세먼지 질문의 확인 불가 화면으로 교체하고 캡션·설명을 수정; Flutter 0.725 성공 화면은 여전히 첨부에 없어 커밋 보류 |
+| 2026-12-21 | RAG 캡처의 브라우저 프로필 영역 제거 | `README.md`, `images/rag-capture-1.png`, `images/rag-capture-2.png`, `images/rag-capture-3.png` | 세 이미지에서 브라우저 상단을 잘라 프로필을 제거하고 README에 반영; Flutter 성공 화면을 기다리는 중이라 커밋하지 않음 |
+| 2026-12-21 | Flutter 성공 캡처와 실제 유사도 반영 | `README.md`, `images/rag-capture-1.png` | 캡처 1을 Flutter 문단 3·유사도 0.725 성공 화면으로 교체하고 화면 질문·답변·근거를 기록; 캡처 2·3은 유지 |

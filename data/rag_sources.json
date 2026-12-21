@@ -1,0 +1,23 @@
+[
+  {
+    "id": "flutter_architecture",
+    "title": "Flutter 공식 아키텍처 개요",
+    "source_url": "https://docs.flutter.dev/app-architecture",
+    "checked_on": "2026-12-21",
+    "path": "data/rag/flutter_architecture.txt"
+  },
+  {
+    "id": "firebase_security",
+    "title": "Firebase 공식 보안 규칙과 에뮬레이터",
+    "source_url": "https://firebase.google.com/docs/rules",
+    "checked_on": "2026-12-21",
+    "path": "data/rag/firebase_security.txt"
+  },
+  {
+    "id": "supabase_vectors",
+    "title": "Supabase 공식 pgvector와 유사도 검색",
+    "source_url": "https://supabase.com/docs/guides/ai/vector-columns",
+    "checked_on": "2026-12-21",
+    "path": "data/rag/supabase_vectors.txt"
+  }
+]
