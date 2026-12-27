@@ -4,7 +4,7 @@ import json
 import os
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 import httpx2
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
@@ -13,6 +13,7 @@ from openai import APIStatusError
 from streamlit.testing.v1 import AppTest
 
 from planner import (
+    CatalogSearchDecision,
     DevelopmentStep,
     RequirementAudit,
     ToolRecommendation,
@@ -20,6 +21,7 @@ from planner import (
     V2Analysis,
     load_tool_catalog,
     select_tool_context,
+    search_technology_catalog,
 )
 from rag import Evidence, RagAnswer
 
@@ -99,7 +101,12 @@ class AnalysisAppTests(unittest.TestCase):
         self.chat_model_patch = patch("solar.ChatUpstage")
         self.mock_chat_model_class = self.chat_model_patch.start()
         self.mock_chat_model = self.mock_chat_model_class.return_value
-        self.mock_structured_model = self.mock_chat_model.with_structured_output.return_value
+        self.mock_structured_model = MagicMock()
+        self.mock_decision_model = MagicMock()
+        self.mock_decision_model.invoke.return_value = structured_result(CatalogSearchDecision(tool="none", query=""))
+        self.mock_chat_model.with_structured_output.side_effect = lambda schema, **kwargs: (
+            self.mock_decision_model if schema is CatalogSearchDecision else self.mock_structured_model
+        )
         self.mock_structured_model.invoke.return_value = structured_result(make_analysis())
         self.app = AppTest.from_file(str(APP_PATH)).run()
 
@@ -136,10 +143,11 @@ class AnalysisAppTests(unittest.TestCase):
 
     def test_normal_input_sends_conditions_and_catalog_and_renders_v2_sections(self):
         self.analyze()
-        self.mock_chat_model_class.assert_called_once_with(
+        self.assertEqual(self.mock_chat_model_class.call_count, 2)
+        self.mock_chat_model_class.assert_called_with(
             model="solar-mini-4-5", temperature=0.3, max_tokens=5000
         )
-        self.mock_chat_model.with_structured_output.assert_called_once_with(
+        self.mock_chat_model.with_structured_output.assert_any_call(
             V2Analysis, method="json_schema", strict=True, include_raw=True
         )
         self.assertEqual(self.mock_structured_model.invoke.call_count, 1)
@@ -168,6 +176,50 @@ class AnalysisAppTests(unittest.TestCase):
         self.assertIn(source_record["suitable_purpose"], text)
         self.assertIn(source_record["security_considerations"], text)
         self.assertEqual(len(self.app.exception), 0)
+
+    def test_model_selected_search_is_executed_and_result_reaches_answer_and_screen(self):
+        self.mock_decision_model.invoke.return_value = structured_result(CatalogSearchDecision(tool="search_technology_catalog", query="Firebase"))
+        self.mock_structured_model.invoke.return_value = structured_result(make_analysis(
+            tool_recommendations=[ToolRecommendation(tool_id="firebase", alternative_ids=[])],
+            development_flow=[DevelopmentStep(order=1, title="로그인", description="인증 기능을 만듭니다.", technology_ids=["firebase"], unverified_addition_names=[])],
+        ))
+        self.analyze("Firebase로 로그인 앱을 기획해 주세요")
+        sent = json.loads(self.mock_structured_model.invoke.call_args.args[0][1].content)
+        search = sent["실제 기술 목록 검색 결과"]
+        self.assertEqual(search["name"], "search_technology_catalog")
+        self.assertTrue(any(item["id"] == "firebase" for item in search["results"]))
+        self.assertTrue(any(item["id"] == "firebase" for item in sent["기술 후보 자료"]))
+        self.assertTrue(any("호출한 도구와 결과" in value for value in self.markdown_values()))
+        self.assertIn("Firebase", "\n".join(self.markdown_values()))
+        self.assertTrue(any("firebase" in element.value.lower() for element in self.app.json))
+        self.assertEqual(len(self.app.exception), 0)
+
+    def test_model_declines_search_and_no_tool_result_is_displayed(self):
+        with patch("planner.search_technology_catalog") as search:
+            self.analyze()
+            search.assert_not_called()
+        sent = json.loads(self.mock_structured_model.invoke.call_args.args[0][1].content)
+        self.assertIsNone(sent["실제 기술 목록 검색 결과"])
+        self.assertFalse(any("호출한 도구와 결과" in value for value in self.markdown_values()))
+
+    def test_second_search_uses_model_query_and_returns_catalog_entries(self):
+        self.mock_decision_model.invoke.return_value = structured_result(CatalogSearchDecision(tool="search_technology_catalog", query="Supabase"))
+        self.analyze("Supabase를 이용한 데이터 저장 기능을 기획해 주세요")
+        sent = json.loads(self.mock_structured_model.invoke.call_args.args[0][1].content)
+        self.assertEqual(sent["실제 기술 목록 검색 결과"]["query"], "Supabase")
+        self.assertTrue(any(item["id"] == "supabase" for item in sent["실제 기술 목록 검색 결과"]["results"]))
+
+    def test_catalog_search_returns_only_matching_entries_and_can_be_empty(self):
+        results = search_technology_catalog("Firebase")
+        self.assertTrue(any(item["id"] == "firebase" for item in results))
+        self.assertEqual(search_technology_catalog("없는기술zzzz"), [])
+
+    def test_empty_search_result_is_sent_and_shown_as_empty(self):
+        self.mock_decision_model.invoke.return_value = structured_result(CatalogSearchDecision(tool="search_technology_catalog", query="없는기술zzzz"))
+        self.analyze()
+        sent = json.loads(self.mock_structured_model.invoke.call_args.args[0][1].content)
+        self.assertEqual(sent["실제 기술 목록 검색 결과"]["results"], [])
+        self.assertTrue(any("일치하는 기술을 찾지 못했습니다" in value for value in self.info_values()))
 
     def test_out_of_scope_input_keeps_guidance_without_project_sections(self):
         self.mock_structured_model.invoke.return_value = structured_result(make_analysis(
@@ -285,6 +337,14 @@ class AnalysisAppTests(unittest.TestCase):
         self.assertIn("아이디어를 작은 기능 단위로 구현하는 서비스입니다.", text)
         self.assertTrue(any("구조도를 만들지 못했지만" in value for value in self.info_values()))
         self.assertEqual(len(self.app.exception), 0)
+
+    def test_inline_mermaid_node_definitions_render_as_a_diagram(self):
+        self.mock_structured_model.invoke.return_value = structured_result(make_analysis(
+            mermaid_diagram='flowchart TD\nA[서비스] --> B[기능]\nB --> C[세부 기능]\nB --> D[추가 기능]'
+        ))
+        self.analyze()
+        self.assertFalse(any("구조도를 만들지 못했지만" in value for value in self.info_values()))
+        self.assertEqual(len(self.app.get("iframe")), 1)
 
     def test_pydantic_schema_validation_failure_shows_existing_korean_error(self):
         self.mock_structured_model.invoke.return_value = structured_result(

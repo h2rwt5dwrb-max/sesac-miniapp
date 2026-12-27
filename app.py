@@ -14,10 +14,13 @@ from pydantic import ValidationError
 
 from solar import StructuredChatResult, chat
 from planner import (
+    CatalogSearchDecision,
     PlanningValidationError,
     V2Analysis,
+    load_tool_catalog,
     render_analysis_markdown,
     select_tool_context,
+    search_technology_catalog,
     validate_catalog_references,
 )
 from rag import answer_question, get_secret
@@ -35,7 +38,8 @@ SYSTEM_PROMPT = """## 역할
 3. tool_recommendations의 기술 id와 대안 id는 반드시 전달된 기술 후보 자료의 id만 사용한다. development_flow의 technology_ids는 그중 실제 추천한 기본 기술 id만 사용한다. 적합한 후보가 없으면 억지로 추천하지 않는다.
 4. 전체 로컬 카탈로그에도 없는 필요 기술은 unverified_additions에만 이름·분류·필요 용도·추가 검토 이유를 적는다. 단계에 넣을 때는 unverified_addition_names에 해당 이름을 그대로 적는다. 미검증 추가 제안에는 가격, 과금, URL, 출처, 호환성 주장을 절대 넣지 않는다. 앱은 미검증 상태와 가격·공식 사이트·출처·호환성을 확인하지 않았다는 안내를 표시한다.
 5. 가격, 과금, 장단점, 공식 사이트와 문서 주소는 전달된 후보 자료의 값만 사용한다. 앱이 자료에서 직접 붙인다. 통화 변환이나 전체 비용 합산을 하지 않는다. 자료를 조사한 것처럼 말하지 않는다.
-6. 구조도는 전체 개발 기능을 서비스-주요 기능-하위 기능으로 나타내는 Mermaid flowchart TD를 만든다.
+6. 구조도는 전체 개발 기능을 서비스-주요 기능-하위 기능으로 나타내는 Mermaid flowchart TD를 만든다. 첫 줄은 flowchart TD이고, 각 노드는 반드시 별도 줄에 A["서비스"]처럼 큰따옴표로 정의한다. 연결은 별도 줄에 A --> B처럼 ID만 쓴다. 한 줄에 노드 정의와 연결을 함께 쓰지 않고, 각 노드는 한 번만 정의한다.
+7. 실제 기술 목록 검색 결과가 있으면 해당 자료를 기획에 활용한다. 검색 결과가 비어 있으면 없다고 표시하고 검색 결과를 지어내지 않는다.
 
 ## 출력 형식
 반드시 전달된 Pydantic 구조화 출력 스키마를 따른다. 내용과 설명은 한국어로 쓴다. 프로젝트 기획과 무관한 입력은 is_project_brief=false로 표시하고 짧은 안내만 작성한다.
@@ -87,15 +91,34 @@ def _safe_finish_reason(value):
 KEY_HELP = ".env 파일에 UPSTAGE_API_KEY=키 한 줄을 적고 저장합니다. 배포한 앱은 Streamlit Secrets 에 같은 이름으로 넣습니다."
 
 
-# 바꿀 자리: 통합 분석 기능 함수. 한 번의 호출로 기술 자료와 기획안을 만듭니다
+# 바꿀 자리: 통합 분석 기능 함수. 검색 여부를 판단하고 기술 자료와 기획안을 만듭니다
 def analyze_brief(text, conditions):
+    decision_result = chat(
+        [
+            {"role": "system", "content": "너는 기획 요청의 기술 자료 검색 필요성을 판단한다. 사용자가 특정 기술, 기술 선택, 구현 방법 또는 개발 도구 관련 자료를 필요로 할 때만 search_technology_catalog를 선택한다. 일반 기획 정리나 주제 밖 요청에는 none을 선택한다. 검색어는 기술 이름 또는 로컬 목록에서 찾을 핵심 단어 1~3개로 쓰고, 검색하지 않으면 빈 문자열을 쓴다."},
+            {"role": "user", "content": json.dumps({"기획 초안": text, "사용자 조건": conditions}, ensure_ascii=False)},
+        ],
+        model=MODEL, temperature=TEMPERATURE, max_tokens=500, output_schema=CatalogSearchDecision,
+    )
+    if not isinstance(decision_result, StructuredChatResult) or decision_result.finish_reason == "length" or decision_result.parsing_error is not None or not isinstance(decision_result.parsed, CatalogSearchDecision):
+        raise AnalysisFailure("InvalidToolDecision", "tool_decision", getattr(decision_result, "finish_reason", None), getattr(decision_result, "output_tokens", None))
+    decision = decision_result.parsed
+    tool_call = None
+    if decision.tool == "search_technology_catalog":
+        query = decision.query.strip()[:100]
+        if not query:
+            raise AnalysisFailure("InvalidToolDecision", "tool_query")
+        found = search_technology_catalog(query)
+        tool_call = {"name": "search_technology_catalog", "query": query, "results": found}
     selected_tools = select_tool_context(conditions)
+    if tool_call:
+        selected_tools = (tool_call["results"] + [tool for tool in selected_tools if tool["id"] not in {item["id"] for item in tool_call["results"]}])[:16]
     messages = [
         {"role": "system", "content": SYSTEM_PROMPT},
         {
             "role": "user",
             "content": json.dumps(
-                {"기획 초안": text, "사용자 조건": conditions, "기술 후보 자료": selected_tools},
+                {"기획 초안": text, "사용자 조건": conditions, "기술 후보 자료": selected_tools, "전체 카탈로그 기술 이름": [tool["name"] for tool in load_tool_catalog()], "실제 기술 목록 검색 결과": tool_call},
                 ensure_ascii=False,
             ),
         },
@@ -120,12 +143,13 @@ def analyze_brief(text, conditions):
         validate_catalog_references(result, selected_tools)
     except PlanningValidationError as error:
         raise AnalysisFailure(type(error).__name__, error.item, getattr(response_metadata, "finish_reason", None), getattr(response_metadata, "output_tokens", None)) from None
-    return render_analysis_markdown(result, selected_tools, conditions)
+    return render_analysis_markdown(result, selected_tools, conditions), tool_call
 
 MERMAID_BLOCK = re.compile(r"```mermaid\s*\n(.*?)```", re.IGNORECASE | re.DOTALL)
 MERMAID_HEADER = re.compile(r"^flowchart\s+TD$", re.IGNORECASE)
 MERMAID_NODE = re.compile(r'^([A-Za-z][A-Za-z0-9_]*)\["([^\[\]"<>`{}\r\n]{1,80})"\]$')
 MERMAID_EDGE = re.compile(r"^([A-Za-z][A-Za-z0-9_]*)\s+-->\s+([A-Za-z][A-Za-z0-9_]*)$")
+MERMAID_INLINE_EDGE = re.compile(r'^([A-Za-z][A-Za-z0-9_]*)(?:\[(?:"([^\[\]"<>`{}\r\n]{1,80})"|([^\[\]"<>`{}\r\n]{1,80}))\])?\s*-->\s*([A-Za-z][A-Za-z0-9_]*)(?:\[(?:"([^\[\]"<>`{}\r\n]{1,80})"|([^\[\]"<>`{}\r\n]{1,80}))\])?$')
 ANALYSIS_TITLES = (
     "아이디어 분석 및 요구사항 정의",
     "초기 추천 기획안 및 개발 구조 설계",
@@ -160,6 +184,19 @@ def extract_feature_diagram(answer):
         edge_match = MERMAID_EDGE.fullmatch(line)
         if edge_match:
             edges.append((edge_match.group(1), edge_match.group(2)))
+            if len(edges) > 80:
+                return text_answer, None
+            continue
+
+        inline_match = MERMAID_INLINE_EDGE.fullmatch(line)
+        if inline_match:
+            parent, parent_quoted, parent_plain, child, child_quoted, child_plain = inline_match.groups()
+            for node_id, label in ((parent, parent_quoted or parent_plain), (child, child_quoted or child_plain)):
+                if label is not None:
+                    if (node_id in nodes and nodes[node_id] != label) or (node_id not in nodes and len(nodes) >= 60):
+                        return text_answer, None
+                    nodes[node_id] = label
+            edges.append((parent, child))
             if len(edges) > 80:
                 return text_answer, None
             continue
@@ -491,8 +528,9 @@ if analyze_clicked:
             "target_timeline": st.session_state.target_timeline.strip() or "미지정",
             "priorities": st.session_state.priorities,
         }
-        answer = run_feature(analyze_brief, brief, conditions)
-        if answer:
+        analysis_result = run_feature(analyze_brief, brief, conditions)
+        if analysis_result:
+            answer, tool_call = analysis_result
             try:
                 text_answer, diagram = extract_feature_diagram(answer)
             except Exception:
@@ -520,6 +558,16 @@ if analyze_clicked:
                         st.info("구조도를 표시하지 못했지만 기존 텍스트 분석 결과는 위에 표시했습니다.")
                 else:
                     st.info("구조도를 만들지 못했지만 기존 텍스트 분석 결과는 위에 표시했습니다.")
+
+            if tool_call:
+                with st.container(border=True):
+                    st.markdown("### 호출한 도구와 결과")
+                    st.write("도구: 기술 목록 검색 (search_technology_catalog)")
+                    st.write("검색어:", tool_call["query"])
+                    if tool_call["results"]:
+                        st.json(tool_call["results"])
+                    else:
+                        st.info("일치하는 기술을 찾지 못했습니다.")
 
 with st.container(border=True):
     st.subheader("공식 문서에 질문")
