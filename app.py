@@ -13,14 +13,13 @@ from openai import APIError, APIStatusError
 from pydantic import ValidationError
 
 from solar import StructuredChatResult, chat
+from catalog_search import CatalogSearchDecision, search_technology_catalog
 from planner import (
-    CatalogSearchDecision,
     PlanningValidationError,
     V2Analysis,
     load_tool_catalog,
     render_analysis_markdown,
     select_tool_context,
-    search_technology_catalog,
     validate_catalog_references,
 )
 from rag import answer_question, get_secret

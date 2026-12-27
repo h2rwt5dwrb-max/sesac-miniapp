@@ -2,6 +2,8 @@
 
 import json
 import os
+import sys
+import types
 import unittest
 from pathlib import Path
 from unittest.mock import MagicMock, patch
@@ -12,8 +14,8 @@ from langchain_upstage import ChatUpstage
 from openai import APIStatusError
 from streamlit.testing.v1 import AppTest
 
+from catalog_search import CatalogSearchDecision, search_technology_catalog
 from planner import (
-    CatalogSearchDecision,
     DevelopmentStep,
     RequirementAudit,
     ToolRecommendation,
@@ -21,7 +23,6 @@ from planner import (
     V2Analysis,
     load_tool_catalog,
     select_tool_context,
-    search_technology_catalog,
 )
 from rag import Evidence, RagAnswer
 
@@ -141,6 +142,19 @@ class AnalysisAppTests(unittest.TestCase):
         self.assertTrue(any("입력 칸이 비어 있습니다" in value for value in self.info_values()))
         self.assertEqual(len(self.app.exception), 0)
 
+    def test_app_starts_with_cached_old_planner_without_new_search_symbols(self):
+        current_planner = sys.modules["planner"]
+        stale_planner = types.ModuleType("planner")
+        stale_planner.__dict__.update(current_planner.__dict__)
+        stale_planner.__dict__.pop("CatalogSearchDecision", None)
+        stale_planner.__dict__.pop("search_technology_catalog", None)
+        with patch.dict(sys.modules, {"planner": stale_planner}):
+            sys.modules.pop("catalog_search", None)
+            app = AppTest.from_file(str(APP_PATH)).run()
+            self.assertEqual(len(app.exception), 0)
+            self.assertTrue(any(field.label == "기획 초안" for field in app.text_area))
+            self.mock_chat_model_class.assert_not_called()
+
     def test_normal_input_sends_conditions_and_catalog_and_renders_v2_sections(self):
         self.analyze()
         self.assertEqual(self.mock_chat_model_class.call_count, 2)
@@ -195,7 +209,7 @@ class AnalysisAppTests(unittest.TestCase):
         self.assertEqual(len(self.app.exception), 0)
 
     def test_model_declines_search_and_no_tool_result_is_displayed(self):
-        with patch("planner.search_technology_catalog") as search:
+        with patch("catalog_search.search_technology_catalog") as search:
             self.analyze()
             search.assert_not_called()
         sent = json.loads(self.mock_structured_model.invoke.call_args.args[0][1].content)
